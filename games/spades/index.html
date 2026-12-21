@@ -40,14 +40,14 @@ body{background:var(--ink);color:var(--chalk);font-family:var(--body);overflow:h
 .strip b{color:var(--gold)}
 .fieldwrap{position:relative;min-height:0;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.08);box-shadow:0 12px 30px rgba(0,0,0,.55)}
 canvas{display:block;width:100%;height:100%;touch-action:none}
-.box{position:absolute;left:10px;right:10px;bottom:24%;background:rgba(20,13,9,.94);border:1px solid rgba(242,179,61,.35);border-radius:14px;padding:12px 12px 14px;display:flex;flex-direction:column;gap:9px;box-shadow:0 16px 40px rgba(0,0,0,.6);z-index:3}
+.box{position:absolute;left:10px;right:10px;bottom:24%;background:rgba(20,13,9,.94);border:1px solid rgba(58,160,255,.35);border-radius:14px;padding:12px 12px 14px;display:flex;flex-direction:column;gap:9px;box-shadow:0 16px 40px rgba(0,0,0,.6);z-index:3}
 .box.top{top:12px;bottom:auto;transform:none}
 .box h3{margin:0;font-family:var(--display);font-weight:400;font-size:20px;color:var(--gold)}
 .box p{margin:0;font-size:15px;line-height:1.25;color:var(--chalk);font-weight:500}
 .bidgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .bidgrid.five{grid-template-columns:repeat(5,1fr)}.bidgrid.four{grid-template-columns:repeat(4,1fr)}.bidgrid.two{grid-template-columns:1fr 1fr}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-button{font-family:var(--display);font-size:18px;letter-spacing:.04em;padding:12px 8px;border-radius:10px;border:0;background:linear-gradient(180deg,#ffc95e,#e9a52b);color:#1b1405;cursor:pointer;touch-action:manipulation}
+button{font-family:var(--display);font-size:18px;letter-spacing:.04em;padding:12px 8px;border-radius:10px;border:0;background:linear-gradient(180deg,#5ab4ff,#2a7de0);color:#fff;box-shadow:0 0 18px rgba(58,160,255,.35);cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid #5aa8ff;outline-offset:2px}
 .bidgrid button,.seg button{background:#2c1f15;color:var(--chalk);border:1px solid var(--line);font-size:18px;padding:10px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}
 .seg button{font-family:var(--body);font-weight:700;font-size:16px}
@@ -81,6 +81,8 @@ button.ghost{background:transparent;color:var(--chalk);border:1px solid var(--li
 .hint{font-size:15px;color:var(--muted);font-weight:600;line-height:1.2}
 button.mini{font-family:var(--body);font-size:14px;font-weight:600;padding:6px 10px;background:transparent;color:var(--muted);border:1px solid var(--line);white-space:nowrap;flex:none}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&display=swap">
+<link rel="stylesheet" href="../../theme.css">
 </head>
 <body>
 <div class="app">

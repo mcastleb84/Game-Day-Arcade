@@ -72,7 +72,7 @@
   function render(){
     const L = getLook(), body = document.body; if (!body) return;
     if (!paintLayer) { const bi = getComputedStyle(body).backgroundImage || ''; const m = bi.match(/^url\((?:"[^"]*"|[^)]*)\)/); paintLayer = m ? m[0] : 'none'; }
-    const STD = '#0e6466', bg = L.bg || STD, dark = lum(bg) < .4, pat = L.pattern || 'paint';
+    const STD = '#06080d', bg = L.bg || STD, dark = lum(bg) < .4, pat = L.pattern || 'paint';
     const c2 = L.c2 || (dark ? '#f28c28' : '#0e6466');
     let css = '';
     if (L.bg) {
@@ -105,12 +105,12 @@
   }
 
   /* ---------- panel ---------- */
-  const BG_COLORS = [['', 'Standard teal'], ['#0f1b33', 'Midnight'], ['#173a2b', 'Forest'], ['#1f1f22', 'Charcoal'], ['#5e1527', 'Maroon'], ['#2b1a4a', 'Royal'], ['#3b2417', 'Espresso'], ['#f4efe8', 'Light'], ['#ff8243', 'Orange'], ['#111111', 'Black']];
+  const BG_COLORS = [['', 'Standard dark'], ['#0f1b33', 'Midnight'], ['#173a2b', 'Forest'], ['#1f1f22', 'Charcoal'], ['#5e1527', 'Maroon'], ['#2b1a4a', 'Royal'], ['#3b2417', 'Espresso'], ['#f4efe8', 'Light'], ['#ff8243', 'Orange'], ['#111111', 'Black']];
   const C2_COLORS = [['', 'Standard'], ['#ffffff', 'White'], ['#111111', 'Black'], ['#f28c28', 'Orange'], ['#f2b33d', 'Gold'], ['#40c4b8', 'Teal'], ['#c4222b', 'Red'], ['#1c3d7a', 'Blue'], ['#f2a7b8', 'Pink'], ['#2f6b3a', 'Green']];
-  const BTN_COLORS = [['', 'Standard gold'], ['#f28c28', 'Orange'], ['#40c4b8', 'Teal'], ['#c4222b', 'Red'], ['#5aa8ff', 'Blue'], ['#7bd389', 'Green'], ['#f2a7b8', 'Pink'], ['#ffffff', 'White'], ['#b48cff', 'Purple']];
+  const BTN_COLORS = [['', 'Standard blue'], ['#f28c28', 'Orange'], ['#40c4b8', 'Teal'], ['#c4222b', 'Red'], ['#5aa8ff', 'Blue'], ['#7bd389', 'Green'], ['#f2a7b8', 'Pink'], ['#ffffff', 'White'], ['#b48cff', 'Purple']];
   const TEXT_COLORS = [['', 'Standard'], ['#ffffff', 'White'], ['#111111', 'Black'], ['#f2b33d', 'Gold'], ['#f28c28', 'Orange'], ['#40c4b8', 'Teal'], ['#c4222b', 'Red'], ['#5aa8ff', 'Blue'], ['#f2a7b8', 'Pink'], ['#7bd389', 'Green']];
   const row = (key, label, list, cur) => `<div class="lk-sec" data-k="${key}"><p class="lk-h">${label}</p><div class="lk-sw" role="group" aria-label="${esc(label)}">${list.map(([c, n]) =>
-    `<button type="button" class="lk-dot" data-v="${c}" aria-label="${esc(n)}" aria-pressed="${(cur || '') === c}" style="background:${c || 'conic-gradient(#0e6466 0 50%,#f2b33d 0)'}"></button>`).join('')
+    `<button type="button" class="lk-dot" data-v="${c}" aria-label="${esc(n)}" aria-pressed="${(cur || '') === c}" style="background:${c || 'conic-gradient(#06080d 0 50%,#3aa0ff 0)'}"></button>`).join('')
     }<label class="lk-dot lk-any"${cur && !list.some(([c]) => c === cur) ? ` data-on="1" style="background:${cur}"` : ''} title="Pick any color"><input type="color" value="${cur || '#ffffff'}" aria-label="Pick any color for ${esc(label)}"></label></div></div>`;
 
   const css = `
@@ -122,7 +122,7 @@
 .lk-scrim{position:fixed;inset:0;z-index:70;background:rgba(5,9,7,.6)}
 .lk-panel{position:fixed;inset:0 0 0 auto;z-index:71;width:min(380px,92vw);background:var(--panel);color:var(--chalk);border-left:1px solid var(--line);overflow-y:auto;
   padding:max(16px,env(safe-area-inset-top,0px)) 16px max(20px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px;font-family:"Barlow Condensed",Arial,sans-serif;font-size:17px}
-.lk-panel h2{font-family:"Graduate",Georgia,serif;font-weight:400;font-size:24px;margin:0}
+.lk-panel h2{font-family:"Rajdhani",Arial,sans-serif;font-weight:700;text-transform:uppercase;font-size:24px;margin:0}
 .lk-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .lk-x{background:transparent;border:1px solid var(--line);color:var(--chalk);font-size:24px;width:38px;height:38px;border-radius:6px;cursor:pointer}
 .lk-note{margin:0;color:var(--muted);font-size:16px}

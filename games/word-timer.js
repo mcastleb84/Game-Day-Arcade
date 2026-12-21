@@ -13,7 +13,7 @@
   font:700 17px var(--body);letter-spacing:.05em;cursor:pointer;grid-column:1/-1}
 .wt.pill small{display:none}
 .wt.pill{flex:none;width:auto;min-height:36px;border:1px solid var(--line,#2a3a30);border-radius:18px;padding:4px 12px;font-size:16px}
-.wt i{position:absolute;inset:0;background:rgba(242,179,61,.22);transform-origin:left;pointer-events:none}
+.wt i{position:absolute;inset:0;background:rgba(58,160,255,.25);transform-origin:left;pointer-events:none}
 .wt.low i{background:rgba(226,85,106,.38)}
 .wt span{position:relative;font-variant-numeric:tabular-nums}
 .wt small{position:relative;font-size:13px;color:var(--gold,#f2b33d);letter-spacing:.1em}
