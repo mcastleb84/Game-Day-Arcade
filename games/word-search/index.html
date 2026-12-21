@@ -34,6 +34,9 @@ body{height:100%;margin:0;background:var(--ink);color:var(--chalk);font-family:v
 .cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 6px;min-width:0}
 .cell .lbl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .cell .val{font-family:var(--display);font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.subj{width:auto;background:transparent;color:var(--chalk);border:0;border-radius:0;padding:8px 6px;font-family:var(--body);letter-spacing:0}
+.subj .lbl{color:var(--gold)}
+.subj:active{background:#1d2c23}
 .mid{border-left:1px solid var(--line);border-right:1px solid var(--line);padding-inline:18px}
 .mid .val{color:var(--gold);font-size:26px}
 .gridwrap{position:relative;min-height:0;display:flex;align-items:center;justify-content:center}
@@ -61,7 +64,7 @@ button:focus-visible{outline:3px solid #5aa8ff;outline-offset:2px}
 <div class="app">
   <a class="back" href="../../">‹ All games</a>
   <div class="board" aria-live="polite">
-    <div class="cell"><span class="lbl">Theme</span><span class="val" id="theme">–</span></div>
+    <button type="button" class="cell subj" id="subjBtn" aria-label="Change subject"><span class="lbl">Subject ▾</span><span class="val" id="theme">–</span></button>
     <div class="cell mid"><span class="lbl">Level</span><span class="val" id="lv">1</span></div>
     <div class="cell"><span class="lbl" id="foundLbl">Found</span><span class="val" id="found">0/0</span></div>
   </div>
@@ -70,47 +73,28 @@ button:focus-visible{outline:3px solid #5aa8ff;outline-offset:2px}
     <div class="banner" id="banner" hidden><h2 id="bh"></h2><p id="bp"></p></div>
     <div class="intro" id="intro" role="dialog" aria-labelledby="introH">
       <h2 id="introH">How to Play</h2>
-      <p class="goal">Find every word hidden in the grid. Each puzzle has a random theme, like animals, food, space or sports. Solve 10 to move up a level.</p>
+      <p class="goal">Find every word hidden in the grid. Pick a subject, like animals, space, Christmas or football, or make up your own. Solve 10 to move up a level.</p>
       <ul>
         <li><b>Find</b><span>Drag your finger from the first letter of a word to the last, then let go.</span></li>
         <li><b>Directions</b><span>Words run across and down at first. Later levels add diagonals and backwards words.</span></li>
         <li><b>Levels</b><span>Solve 10 puzzles to move up a level. The grid gets bigger and there are more words to find as you go.</span></li>
+        <li><b>Subject</b><span>Tap SUBJECT at the top any time to pick another one or make your own with your own words. "Surprise me" picks a new one each puzzle.</span></li>
         <li><b>Saved</b><span>Your level is saved, so you can pick up where you left off.</span></li>
       </ul>
-      <button id="introGo" type="button">LET'S PLAY</button>
+      <button id="introSub" type="button" style="margin-top:auto;background:var(--panel);color:var(--chalk);border:1px solid var(--line)">PICK A SUBJECT</button>
+      <button id="introGo" type="button" style="margin-top:0">LET'S PLAY</button>
     </div>
   </div>
   <div class="words" id="words" aria-label="Words to find"></div>
   <button id="btn" type="button" disabled>FIND ALL THE WORDS</button>
 </div>
 
+<script src="../word-subjects.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
-const THEMES={
-  'Animals':["ELEPHANT", "GIRAFFE", "TIGER", "ZEBRA", "KANGAROO", "PENGUIN", "DOLPHIN", "OCTOPUS", "RABBIT", "SQUIRREL", "MONKEY", "CAMEL", "LEOPARD", "GORILLA", "TURTLE", "PARROT", "HAMSTER", "BEAVER", "OTTER", "MOOSE"],
-  'Food':["PIZZA", "PANCAKE", "BURRITO", "SPAGHETTI", "SANDWICH", "PRETZEL", "WAFFLE", "NOODLES", "TACO", "CHEESE", "BAGEL", "MUFFIN", "OMELET", "SALAD", "POPCORN", "CUPCAKE", "SUSHI", "PICKLE", "LASAGNA", "BROWNIE"],
-  'Space':["PLANET", "GALAXY", "COMET", "ASTEROID", "ROCKET", "ORBIT", "METEOR", "NEBULA", "SATURN", "JUPITER", "MARS", "VENUS", "MERCURY", "NEPTUNE", "URANUS", "ECLIPSE", "TELESCOPE", "ASTRONAUT", "GRAVITY", "MOON"],
-  'Weather':["THUNDER", "LIGHTNING", "RAINBOW", "TORNADO", "HURRICANE", "BLIZZARD", "DRIZZLE", "SUNSHINE", "CLOUDY", "FOG", "HAIL", "SLEET", "BREEZE", "HUMIDITY", "FORECAST", "DROUGHT", "MONSOON", "FROST", "STORM", "WINDY"],
-  'Music':["GUITAR", "PIANO", "DRUMS", "VIOLIN", "TRUMPET", "SAXOPHONE", "FLUTE", "CELLO", "BANJO", "HARMONICA", "MELODY", "RHYTHM", "CHORUS", "LYRICS", "TEMPO", "CONCERT", "ORCHESTRA", "BASS", "HARP", "TUBA"],
-  'Ocean':["WHALE", "SHARK", "CORAL", "SEAWEED", "JELLYFISH", "STARFISH", "LOBSTER", "CRAB", "OYSTER", "SEAHORSE", "TIDE", "WAVE", "REEF", "ISLAND", "ANCHOR", "LIGHTHOUSE", "SAILBOAT", "SHELL", "CURRENT", "SQUID"],
-  'Kitchen':["SPATULA", "WHISK", "BLENDER", "TOASTER", "KETTLE", "SKILLET", "LADLE", "COLANDER", "OVEN", "FREEZER", "NAPKIN", "PLATTER", "TEASPOON", "GRATER", "APRON", "MICROWAVE", "DISHWASHER", "MUG", "TONGS", "FORK"],
-  'Jobs':["DOCTOR", "TEACHER", "PILOT", "CHEF", "NURSE", "FARMER", "BARBER", "PLUMBER", "LAWYER", "DENTIST", "ENGINEER", "MECHANIC", "CARPENTER", "SCIENTIST", "ARTIST", "BAKER", "FIREFIGHTER", "LIBRARIAN", "CASHIER", "JUDGE"],
-  'Colors':["CRIMSON", "TURQUOISE", "LAVENDER", "MAGENTA", "ORANGE", "YELLOW", "PURPLE", "MAROON", "BEIGE", "SCARLET", "INDIGO", "VIOLET", "EMERALD", "SILVER", "GOLD", "TEAL", "NAVY", "OLIVE", "IVORY", "PEACH"],
-  'Countries':["CANADA", "MEXICO", "BRAZIL", "FRANCE", "JAPAN", "EGYPT", "KENYA", "CHINA", "INDIA", "ITALY", "SPAIN", "GERMANY", "AUSTRALIA", "PERU", "CHILE", "NORWAY", "IRELAND", "GREECE", "VIETNAM", "ICELAND"],
-  'Nature':["MOUNTAIN", "RIVER", "FOREST", "VALLEY", "CANYON", "WATERFALL", "MEADOW", "DESERT", "VOLCANO", "GLACIER", "CAVE", "LAKE", "PRAIRIE", "SWAMP", "JUNGLE", "CLIFF", "PEBBLE", "OAK", "MAPLE", "FERN"],
-  'Vehicles':["AIRPLANE", "BICYCLE", "SUBWAY", "TRAIN", "TRUCK", "HELICOPTER", "SCOOTER", "FERRY", "TAXI", "BUS", "MOTORCYCLE", "TRACTOR", "CANOE", "YACHT", "VAN", "TROLLEY", "SKATEBOARD", "KAYAK", "BLIMP", "SUBMARINE"],
-  'At Home':["PILLOW", "BLANKET", "CURTAIN", "LAMP", "SOFA", "CARPET", "MIRROR", "CLOSET", "DRAWER", "BOOKSHELF", "CANDLE", "DOORBELL", "STAIRS", "ATTIC", "GARAGE", "CHIMNEY", "WINDOW", "LADDER", "CLOCK", "BATHTUB"],
-  'Body':["ELBOW", "KNEE", "SHOULDER", "ANKLE", "WRIST", "THUMB", "EYEBROW", "NOSTRIL", "TONGUE", "TOOTH", "HEART", "BRAIN", "LUNGS", "SKELETON", "MUSCLE", "STOMACH", "FOREHEAD", "CHIN", "SPINE", "KNUCKLE"],
-  'School':["PENCIL", "ERASER", "NOTEBOOK", "BACKPACK", "TEACHER", "RECESS", "HOMEWORK", "LIBRARY", "SCIENCE", "HISTORY", "MATH", "SPELLING", "CRAYON", "RULER", "GLOBE", "CALENDAR", "LOCKER", "QUIZ", "LUNCHBOX", "CHALK"],
-  'Garden':["TULIP", "ROSE", "DAISY", "SUNFLOWER", "LILY", "ORCHID", "VIOLET", "SHOVEL", "RAKE", "HOSE", "SEEDS", "SOIL", "WORM", "BUTTERFLY", "BEE", "LADYBUG", "WEED", "VINE", "TOMATO", "PUMPKIN"],
-  Football:['TOUCHDOWN','FUMBLE','PUNT','KICKOFF','BLITZ','HUDDLE','SAFETY','FIELDGOAL','ENDZONE','SACK','SNAP','TACKLE','RECEIVER','LINEMAN','HELMET','PYLON','GRIDIRON','DOWNS','PASS','REFEREE'],
-  Basketball:['DUNK','REBOUND','LAYUP','DRIBBLE','ASSIST','JUMPSHOT','FREETHROW','BACKBOARD','HOOP','CENTER','GUARD','FORWARD','BLOCK','STEAL','COURT','BUZZER','TIPOFF','ALLEYOOP','TRAVEL','NET'],
-  Baseball:['HOMERUN','PITCHER','CATCHER','DUGOUT','BULLPEN','STRIKE','INNING','SHORTSTOP','BUNT','DIAMOND','GLOVE','SLIDER','CURVEBALL','OUTFIELD','MOUND','BATTER','DOUBLE','TRIPLE','WALK','UMPIRE'],
-  Soccer:['GOAL','KEEPER','PENALTY','CORNER','HEADER','OFFSIDE','STRIKER','DEFENDER','MIDFIELD','VOLLEY','FREEKICK','PITCH','CLEATS','REFEREE','DRIBBLE','CROSS','WALL','NET','SHINGUARD','REDCARD'],
-};
 const ALL8=[[1,0],[0,1],[1,1],[1,-1],[-1,0],[0,-1],[-1,-1],[-1,1]];
 // Level settings: grid size, word count, allowed directions.
 function cfg(lv){
@@ -125,9 +109,12 @@ function cfg(lv){
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 
 function build(lv,themeName){
-  const {n,count,dirs}=cfg(lv);
+  let {n,count,dirs}=cfg(lv);
+  const WORDS=GDSubjects.words(themeName);
+  // your own subject may have long words: grow the grid so enough of them fit
+  while(n<14&&WORDS.filter(w=>w.length<=n).length<Math.min(count,WORDS.length))n++;
   for(let attempt=0;attempt<80;attempt++){
-    const pool=shuffle(THEMES[themeName].filter(w=>w.length<=n)).slice(0,count).sort((a,b)=>b.length-a.length);
+    const pool=shuffle(WORDS.filter(w=>w.length<=n)).slice(0,count).sort((a,b)=>b.length-a.length);
     const g=Array.from({length:n},()=>Array(n).fill('')),placed=[];
     let ok=true;
     for(const w of pool){
@@ -141,7 +128,7 @@ function build(lv,themeName){
         for(let i=0;i<w.length;i++)g[y0+dy*i][x0+dx*i]=w[i];
         placed.push({w,x0,y0,x1,y1,found:false});done=true;
       }
-      if(!done){ok=false;break;}
+      if(!done&&attempt<60){ok=false;break;}
     }
     if(!ok)continue;
     const AB='ABCDEFGHIJKLMNOPRSTUWY';
@@ -156,8 +143,7 @@ let pAt=0,lv=+store.get('ws-level')||1,dn=Math.min(9,+store.get('ws-done')||0),s
 const COLORS=['rgba(242,179,61,.42)','rgba(90,168,255,.42)','rgba(214,51,74,.42)','rgba(80,190,120,.42)','rgba(180,120,255,.42)','rgba(255,140,60,.42)'];
 
 function newPuzzle(){
-  const names=Object.keys(THEMES);let last=store.get('ws-theme');
-  do{theme=names[Math.floor(Math.random()*names.length)];}while(theme===last&&names.length>1);
+  theme=GDSubjects.next('ws',store.get('ws-theme'));
   store.set('ws-theme',theme);
   P=build(lv,theme);P.words.forEach((w,i)=>w.col=COLORS[i%COLORS.length]);
   done=false;sel=null;t0=performance.now();$('banner').hidden=true;
@@ -249,6 +235,8 @@ function release(e){
 cv.addEventListener('pointerup',release);
 cv.addEventListener('pointercancel',e=>{if(sel&&e.pointerId===sel.id){sel=null;draw();}});
 
+$('subjBtn').addEventListener('click',()=>GDSubjects.open('ws',()=>{$('intro').hidden=true;newPuzzle();}));
+$('introSub').addEventListener('click',()=>GDSubjects.open('ws',()=>{$('intro').hidden=true;newPuzzle();}));
 $('introGo').addEventListener('click',()=>{$('intro').hidden=true;tone(0.0001,.01);});
 newPuzzle();
 addEventListener('gd-pause',()=>{pAt=performance.now();});addEventListener('gd-resume',()=>{if(pAt)t0+=performance.now()-pAt;pAt=0;});

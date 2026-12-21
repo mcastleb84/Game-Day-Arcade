@@ -29,6 +29,8 @@
 .tile.used{opacity:.15;pointer-events:none;box-shadow:none}
 .shake{animation:shake .35s}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.subj{width:auto;align-self:center;font-family:var(--body);font-weight:700;font-size:17px;letter-spacing:.05em;padding:8px 16px;min-height:44px;background:var(--panel);color:var(--chalk);border:1px solid var(--line);border-radius:22px}
+.subj b{color:var(--gold)}
 .tools{display:flex;gap:8px;width:100%;max-width:380px}
 .tools button{font-family:var(--body);font-weight:700;font-size:17px;letter-spacing:.06em;padding:10px 6px;background:var(--panel);color:var(--chalk);border:1px solid var(--line)}
 .tools button:disabled{color:#4c5e53;font-size:17px}
@@ -45,6 +47,7 @@
   <div class="prog"><span id="progTxt">Game 1 of 10</span><span class="dots" id="dots" aria-hidden="true"></span></div>
   <div class="stage" id="stage">
     <div class="play">
+      <button type="button" class="subj" id="subjBtn" aria-label="Change subject">Subject: <b id="subjName">–</b> ▾</button>
       <p class="cat" id="cat"></p>
       <div class="clock" id="clock" hidden><i id="bar"></i></div>
       <div class="row" id="slots" aria-label="Your answer"></div>
@@ -58,40 +61,31 @@
     <div class="banner" id="banner" hidden><h2 id="bh"></h2><p id="bp"></p></div>
     <div class="intro" id="intro" role="dialog" aria-labelledby="introH">
       <h2 id="introH">How to Play</h2>
-      <p class="goal">Unscramble the mixed-up letters to make a word. Unscramble every word in the game to win it.</p>
+      <p class="goal">Unscramble the mixed-up letters to make a word. Pick a subject, like animals, food, Christmas or football, or make up your own. Unscramble every word in the game to win it.</p>
       <ul>
         <li><b>Spell</b><span>Tap the letters in order. Tap a letter in your answer to send it back. A keyboard works too.</span></li>
         <li><b>Wrong</b><span>You can guess wrong 7 times in a game. The 8th wrong guess, or running out of time, starts the game over at the same level.</span></li>
         <li><b>Help</b><span>HINT puts the next right letter in place. SHUFFLE mixes the letters again.</span></li>
-        <li><b>Levels</b><span>Level 1 is 3 short words with a topic clue and no clock. Win 10 games to reach the next level. Words get longer, games get more words, the clue goes away, a clock starts and gets faster, and you get fewer hints. It never stops getting harder.</span></li>
+        <li><b>Levels</b><span>Level 1 is 3 short words and no clock. Win 10 games to reach the next level. Words get longer, games get more words, a clock starts and gets faster, and you get fewer hints. It never stops getting harder.</span></li>
+        <li><b>Subject</b><span>Tap SUBJECT any time to pick another one or make your own with your own words. "Surprise me" picks a new one each game.</span></li>
         <li><b>Saved</b><span>Your level is saved on this device.</span></li>
       </ul>
-      <button id="introGo" type="button">LET'S PLAY</button>
+      <button id="introSub" type="button" style="margin-top:auto;background:var(--panel);color:var(--chalk);border:1px solid var(--line)">PICK A SUBJECT</button>
+      <button id="introGo" type="button" style="margin-top:0">LET'S PLAY</button>
     </div>
   </div>
   <button id="btn" type="button" disabled>UNSCRAMBLE THE WORD</button>
 </div>
 
 <script src="../puzzle-kit.js"></script>
+<script src="../word-subjects.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
 const K=GDKit('wscr');
 
-const BANK={
-  Animals:'BEAR WOLF DEER GOAT LION TIGER ZEBRA MOOSE OTTER PANDA EAGLE SHARK CAMEL LLAMA WHALE BISON HORSE SKUNK RABBIT MONKEY TURTLE PARROT BEAVER DONKEY JAGUAR GIRAFFE PENGUIN DOLPHIN HAMSTER GORILLA LEOPARD OCTOPUS CHEETAH PEACOCK BUFFALO ELEPHANT KANGAROO SQUIRREL FLAMINGO ANTELOPE ALLIGATOR PORCUPINE',
-  Food:'RICE CAKE SOUP TACO CORN BEEF PIZZA BAGEL BREAD LEMON GRAPE CANDY TOAST CHILI MANGO HONEY PASTA WAFFLE PICKLE MUFFIN NOODLE CHEESE BURGER DONUT PEPPER BUTTER CARROT COOKIE BANANA POTATO PANCAKE BURRITO PRETZEL CUPCAKE OATMEAL BROWNIE LASAGNA SANDWICH MEATBALL BLUEBERRY PINEAPPLE SPAGHETTI CHEESECAKE',
-  Sports:'GOAL PUNT DUNK SNAP SACK BALL TEAM SCORE COACH PITCH LAYUP SPIKE BLITZ RELAY SKATE TACKLE HUDDLE SOCCER TENNIS HOCKEY BOXING GOALIE KICKOFF REBOUND PENALTY TROPHY JERSEY STADIUM DRIBBLE BASEBALL FOOTBALL QUARTER REFEREE OVERTIME TOUCHDOWN HOMERUN SCOREBOARD BASKETBALL VOLLEYBALL CHAMPION',
-  Home:'LAMP SOFA DOOR ROOF DESK RUG BED PILLOW MIRROR CLOSET CANDLE CARPET DRAWER LADDER KETTLE STAIRS ATTIC GARAGE WINDOW CURTAIN BLANKET TOASTER CHIMNEY KITCHEN HALLWAY BATHTUB BASEMENT BEDROOM CUPBOARD DOORBELL FIREPLACE BOOKSHELF',
-  Weather:'RAIN SNOW HAIL WIND MIST CLOUD STORM FROST SLEET SUNNY FOGGY BREEZE THUNDER RAINBOW TORNADO DRIZZLE MONSOON CLIMATE BLIZZARD SUNSHINE LIGHTNING HURRICANE FORECAST HUMIDITY',
-  Music:'SONG BAND DRUM HARP TUBA BASS PIANO FLUTE CELLO BANJO CHOIR TEMPO VIOLIN GUITAR RHYTHM MELODY CHORUS LYRICS TRUMPET CONCERT TROMBONE CLARINET HARMONICA SAXOPHONE ORCHESTRA',
-  Travel:'MAP TRIP TENT TAXI BOAT HOTEL TRAIN BEACH CABIN PLANE CRUISE TICKET BRIDGE SUBWAY AIRPORT LUGGAGE COMPASS HIGHWAY JOURNEY VACATION PASSPORT SUITCASE ADVENTURE',
-  Jobs:'CHEF COOK JUDGE NURSE PILOT BAKER COACH BARBER DOCTOR FARMER LAWYER BANKER SINGER DENTIST TEACHER PLUMBER MECHANIC ENGINEER CARPENTER SCIENTIST ARCHITECT FIREFIGHTER',
-  Nature:'LAKE CAVE TREE LEAF ROCK RIVER CLIFF SWAMP OCEAN FOREST VALLEY CANYON MEADOW DESERT JUNGLE ISLAND VOLCANO GLACIER PRAIRIE WATERFALL MOUNTAIN',
-  Clothes:'HAT VEST BELT SOCK SCARF BOOTS SHIRT JACKET HOODIE GLOVES JERSEY BLAZER BEANIE SNEAKER SWEATER SANDALS PAJAMAS OVERALLS SWEATSHIRT',
-  Space:'MOON STAR MARS SUN COMET ORBIT VENUS EARTH PLANET ROCKET METEOR NEBULA SATURN GALAXY ECLIPSE JUPITER NEPTUNE MERCURY ASTEROID UNIVERSE TELESCOPE ASTRONAUT'
-};
-const ALL=[];Object.entries(BANK).forEach(([c,s])=>s.split(' ').forEach(w=>{if(w.length>=4&&!ALL.some(x=>x.w===w))ALL.push({w,c});}));
+let SUBJ='',WORDS=[];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sig=w=>[...w].sort().join('');
 
 // Level -> settings. No top level.
@@ -111,9 +105,11 @@ let wrongLeft=WRONG,S,list=[],wi=0,cur=null,letters=[],ans=[],hintsLeft=0,phase=
 
 function newGame(){
   S=settings(K.level);
-  let pool=ALL.filter(x=>x.w.length>=S.lo&&x.w.length<=S.hi);
-  if(pool.length<S.count)pool=ALL.filter(x=>x.w.length>=S.lo-1);
-  list=shuf(pool.slice()).slice(0,S.count);
+  SUBJ=GDSubjects.next('wscr',SUBJ);WORDS=GDSubjects.words(SUBJ);$('subjName').textContent=SUBJ;
+  // words of the right length from this subject; if there aren't enough, the closest lengths
+  const off=w=>w.length<S.lo?S.lo-w.length:w.length>S.hi?w.length-S.hi:0;
+  list=shuf(WORDS.slice()).sort((a,b)=>off(a)-off(b)).slice(0,S.count).map(w=>({w,c:SUBJ}));
+  shuf(list);
   wi=0;hintsLeft=S.hints;wrongLeft=WRONG;phase='play';
   K.hideBanner();$('btn').disabled=true;$('btn').textContent='UNSCRAMBLE THE WORD';
   startWord();
@@ -124,7 +120,7 @@ function startWord(){
   let s;do{s=shuf([...cur.w]);}while(s.join('')===cur.w&&new Set(cur.w).size>1);
   letters=s.map((ch,i)=>({ch,i,used:false}));
   ans=new Array(cur.w.length).fill(null);
-  $('cat').innerHTML=S.clue?'Topic: <b>'+cur.c+'</b> · '+cur.w.length+' letters':cur.w.length+' letters';
+  $('cat').textContent=cur.w.length+' letters';
   left=S.secs;$('clock').hidden=!S.secs;$('clock').classList.remove('low');
   draw();hud();
   cancelAnimationFrame(raf);if(S.secs){last=performance.now();raf=requestAnimationFrame(loop);}
@@ -160,7 +156,7 @@ function put(li){
 function take(si){const a=ans[si];if(!a||a.hint)return;letters[a.li].used=false;ans[si]=null;K.tone(300,.04);draw();}
 function check(){
   const guess=ans.map(a=>a.ch).join('');
-  const ok=guess===cur.w||ALL.some(x=>x.w===guess&&sig(x.w)===sig(cur.w));
+  const ok=guess===cur.w||WORDS.some(w=>w===guess&&sig(w)===sig(cur.w));
   if(ok){
     document.querySelectorAll('.slot').forEach(s=>s.classList.add('good'));K.tone(660,.1);K.tone(880,.14,.08);
     phase='wait';cancelAnimationFrame(raf);
@@ -215,6 +211,8 @@ addEventListener('keydown',e=>{
   const li=letters.findIndex(l=>!l.used&&l.ch===ch);if(li>=0)put(li);
 });
 $('btn').addEventListener('click',()=>{if(phase==='over'){$('mixB').disabled=$('clrB').disabled=false;newGame();}});
+const pickSub=()=>GDSubjects.open('wscr',()=>{$('intro').hidden=true;SUBJ='';$('mixB').disabled=$('clrB').disabled=false;newGame();});
+$('subjBtn').addEventListener('click',pickSub);$('introSub').addEventListener('click',pickSub);
 $('introGo').addEventListener('click',()=>{$('intro').hidden=true;K.tone(0.0001,.01);});
 addEventListener('resize',()=>{if(cur)size();});
 newGame();
