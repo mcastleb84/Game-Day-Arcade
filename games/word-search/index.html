@@ -93,6 +93,7 @@ button:focus-visible{outline:3px solid #5aa8ff;outline-offset:2px}
 </div>
 
 <script src="../word-subjects.js"></script>
+<script src="../word-scenes.js"></script>
 <script src="../word-timer.js"></script>
 <script>
 (()=>{
@@ -151,6 +152,7 @@ function newPuzzle(){
   theme=GDSubjects.next('ws',store.get('ws-theme'));
   store.set('ws-theme',theme);
   P=build(lv,theme);P.words.forEach((w,i)=>w.col=COLORS[i%COLORS.length]);
+  GDScene.mount(theme,lv);   // background that matches the subject, new each level
   done=false;sel=null;t0=performance.now();$('banner').hidden=true;
   $('btn').disabled=true;$('btn').textContent='FIND ALL THE WORDS';
   hud();list();resize();
@@ -256,7 +258,7 @@ window.GD_SAVE={
   get(){if(!P||done)return null;return {lv,dn,theme,P,elapsed:(performance.now()-t0)/1000};},
   describe(d){const f=d.P.words.filter(w=>w.found).length;return d.theme+' · level '+d.lv+' · '+f+' of '+d.P.words.length+' words found';},
   load(d){
-    lv=d.lv;if(d.dn!=null)dn=d.dn;theme=d.theme;P=d.P;done=false;sel=null;t0=performance.now()-d.elapsed*1000;
+    lv=d.lv;if(d.dn!=null)dn=d.dn;theme=d.theme;P=d.P;GDScene.mount(theme,lv);done=false;sel=null;t0=performance.now()-d.elapsed*1000;
     const i=$('intro');if(i)i.hidden=true;$('banner').hidden=true;$('btn').disabled=true;$('btn').textContent='FIND ALL THE WORDS';
     hud();list();resize();clearInterval(tick);tick=setInterval(hud,1000);T.start();
   }

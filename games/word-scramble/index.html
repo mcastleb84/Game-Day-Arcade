@@ -146,6 +146,7 @@ html,body{background:#2b1d4a}
 <script src="../puzzle-kit.js"></script>
 <script src="../word-subjects.js"></script>
 <script src="../word-timer.js"></script>
+<script src="../word-scenes.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -164,31 +165,12 @@ function settings(L){
   return {lo,hi,count:L<=3?3:L<=7?4:5,hints:L<=3?3:L<=7?2:L<=11?1:0};
 }
 
-/* ---------- scenery: a new landscape for each level ---------- */
-const SCENES=[
-  {sky:['#2b1d4a','#8e3b6b','#ff9a5a'],sun:'#ffe08a',m:['#6b3a6e','#4a2a58','#2e1c3e'],water:'#5d3a6a',acc:'#ff8a3d',acc2:'#e0662a'},   // sunset peaks
-  {sky:['#0f3b57','#2f8fa3','#bfe9d8'],sun:'#fff6c8',m:['#3f7f6a','#2a5e4d','#1b4034'],water:'#2a7685',acc:'#1fa58a',acc2:'#138a72'},   // forest lake
-  {sky:['#3a1f12','#c2562b','#ffc46b'],sun:'#fff0b0',m:['#b0532d','#8a3d22','#5e2a17'],water:'#9a4a2a',acc:'#e85d2a',acc2:'#c74418'},   // desert canyon
-  {sky:['#1b2f5c','#5b84c4','#dbe9fb'],sun:'#ffffff',m:['#a9c1e0','#7e9cc6','#4f6c9a'],water:'#6d8fc0',acc:'#3f7be0',acc2:'#2a62c4'},   // snowy range
-  {sky:['#08506b','#1ba3c6','#a8f0ef'],sun:'#fffbd5',m:['#2b8f7a','#1d6e5e','#0f4f44'],water:'#0f87a8',acc:'#14a7c4',acc2:'#0b88a3'},   // tropical bay
-  {sky:['#3b1d3a','#a3473d','#f6b04e'],sun:'#ffe9a8',m:['#b8642c','#8c4423','#5a2b1c'],water:'#8a4a3a',acc:'#d9822b',acc2:'#b8641a'}    // autumn ridge
-];
+/* ---------- scenery: matches the subject (animals for Animals, the sea for Ocean...), new each level ---------- */
 function drawScene(L){
-  const s=SCENES[(L-1)%SCENES.length];
-  document.documentElement.style.setProperty('--acc',s.acc);document.documentElement.style.setProperty('--acc2',s.acc2);
-  document.querySelector('meta[name="theme-color"]').content=s.sky[0];
-  document.documentElement.style.background=document.body.style.background=s.sky[0];
-  const ridge=(y,amp,seed,col)=>{let d='M0 '+y;for(let x=0;x<=400;x+=20){const v=Math.sin(x*.021+seed)*amp+Math.sin(x*.057+seed*2.3)*amp*.45;d+=' L'+x+' '+(y-Math.abs(v)).toFixed(1);}return '<path d="'+d+' L400 800 L0 800Z" fill="'+col+'"/>';};
-  $('scene').innerHTML='<svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">'+
-    '<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+s.sky[0]+'"/><stop offset=".55" stop-color="'+s.sky[1]+'"/><stop offset=".8" stop-color="'+s.sky[2]+'"/></linearGradient>'+
-    '<radialGradient id="sg"><stop offset="0" stop-color="'+s.sun+'" stop-opacity=".9"/><stop offset="1" stop-color="'+s.sun+'" stop-opacity="0"/></radialGradient>'+
-    '<linearGradient id="wt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+s.sky[2]+'" stop-opacity=".55"/><stop offset="1" stop-color="'+s.water+'"/></linearGradient></defs>'+
-    '<rect width="400" height="800" fill="url(#sk)"/>'+
-    '<circle cx="270" cy="560" r="150" fill="url(#sg)"/><circle cx="270" cy="560" r="40" fill="'+s.sun+'"/>'+
-    ridge(600,90,L*1.7,s.m[0])+ridge(630,60,L*2.9+1,s.m[1])+ridge(660,34,L*.8+2,s.m[2])+
-    '<rect y="660" width="400" height="140" fill="url(#wt)"/>'+
-    '<g stroke="'+s.sun+'" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"><path d="M235 690h70M248 712h44M226 736h88M258 760h24"/></g>'+
-    '</svg>';
+  const b=GDScene.render($('scene'),SUBJ,L);
+  document.documentElement.style.setProperty('--acc',b.acc);document.documentElement.style.setProperty('--acc2',b.acc2);
+  document.querySelector('meta[name="theme-color"]').content=b.top;
+  document.documentElement.style.background=document.body.style.background=b.top;
 }
 
 /* ---------- crossword: lay the game's words out so they cross where they share letters ---------- */
@@ -245,8 +227,9 @@ let LAY=null,cells=new Map(),wordsCells=[],solved=[];
 let wheelL=[],sel=[],drag=null,tapMode=false;
 
 function newGame(){
-  S=settings(K.level);drawScene(K.level);
+  S=settings(K.level);
   SUBJ=GDSubjects.next('wscr',SUBJ);WORDS=GDSubjects.words(SUBJ);$('subjName').textContent=SUBJ;
+  drawScene(K.level);
   // words of the right length from this subject; if there aren't enough, the closest lengths
   // new words each game: skips words you've had lately until every fitting word in the subject has had a turn
   list=GDSubjects.pick('wscr',SUBJ,S.count,S.lo,S.hi);
@@ -411,7 +394,7 @@ function end(won,title,text){
   $('hintB').disabled=$('mixB').disabled=true;
   if(won){
     const up=K.win();
-    if(up){const s=settings(K.level);K.banner('LEVEL '+K.level+'!','You won 10 games. Words are now '+s.lo+(s.hi>s.lo?'-'+s.hi:'')+' letters, and you get a new view.','up');}
+    if(up){const s=settings(K.level);K.banner('LEVEL '+K.level+'!','You won 10 games. Words are now '+s.lo+(s.hi>s.lo?'-'+s.hi:'')+' letters, and the scene changes.','up');}
     else K.banner('AWESOME!',(K.PER-K.done)+' more to reach level '+(K.level+1)+'.');
     $('btn').textContent='NEXT GAME';$('btn').hidden=false;
   }else{
