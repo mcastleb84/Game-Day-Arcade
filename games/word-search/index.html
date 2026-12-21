@@ -70,11 +70,11 @@ button:focus-visible{outline:3px solid #5aa8ff;outline-offset:2px}
     <div class="banner" id="banner" hidden><h2 id="bh"></h2><p id="bp"></p></div>
     <div class="intro" id="intro" role="dialog" aria-labelledby="introH">
       <h2 id="introH">How to Play</h2>
-      <p class="goal">Find every word hidden in the grid. Each puzzle has a random theme, like animals, food, space or sports. Finish one to move up a level.</p>
+      <p class="goal">Find every word hidden in the grid. Each puzzle has a random theme, like animals, food, space or sports. Solve 10 to move up a level.</p>
       <ul>
         <li><b>Find</b><span>Drag your finger from the first letter of a word to the last, then let go.</span></li>
         <li><b>Directions</b><span>Words run across and down at first. Later levels add diagonals and backwards words.</span></li>
-        <li><b>Levels</b><span>The grid gets bigger and there are more words to find as you go.</span></li>
+        <li><b>Levels</b><span>Solve 10 puzzles to move up a level. The grid gets bigger and there are more words to find as you go.</span></li>
         <li><b>Saved</b><span>Your level is saved, so you can pick up where you left off.</span></li>
       </ul>
       <button id="introGo" type="button">LET'S PLAY</button>
@@ -152,7 +152,7 @@ function build(lv,themeName){
 }
 
 /* ---------- state ---------- */
-let pAt=0,lv=+store.get('ws-level')||1,solved=+store.get('ws-solved')||0,P=null,theme='',sel=null,t0=0,done=false,tick=null;
+let pAt=0,lv=+store.get('ws-level')||1,dn=Math.min(9,+store.get('ws-done')||0),solved=+store.get('ws-solved')||0,P=null,theme='',sel=null,t0=0,done=false,tick=null;
 const COLORS=['rgba(242,179,61,.42)','rgba(90,168,255,.42)','rgba(214,51,74,.42)','rgba(80,190,120,.42)','rgba(180,120,255,.42)','rgba(255,140,60,.42)'];
 
 function newPuzzle(){
@@ -167,7 +167,7 @@ function newPuzzle(){
 }
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function hud(){
-  $('theme').textContent=theme;$('lv').textContent=lv;
+  $('theme').textContent=theme;lvShow();
   const f=P?P.words.filter(w=>w.found).length:0;
   $('found').textContent=f+'/'+(P?P.words.length:0);
 }
@@ -175,11 +175,12 @@ function list(){
   const el=$('words');el.innerHTML='';
   P.words.forEach(w=>{const s=document.createElement('span');s.textContent=w.w;if(w.found)s.className='found';el.appendChild(s);});
 }
+function lvShow(){$('lv').innerHTML=lv+'<small style="font-size:.55em;color:var(--muted);margin-left:5px">'+dn+'/10</small>';}
 function finish(){
   done=true;clearInterval(tick);
   const secs=(performance.now()-t0)/1000;
-  solved++;lv++;store.set('ws-solved',solved);store.set('ws-level',lv);
-  $('bh').textContent='ALL FOUND!';$('bp').textContent='Solved in '+fmt(secs)+'. Puzzles solved: '+solved+'.';$('banner').hidden=false;
+  solved++;dn++;const up=dn>=10;if(up){lv++;dn=0;}store.set('ws-solved',solved);store.set('ws-level',lv);store.set('ws-done',dn);lvShow();
+  $('bh').textContent=up?'LEVEL '+lv+'!':'ALL FOUND!';$('bp').textContent=up?'You solved 10 puzzles. Bigger grids and trickier words from here.':'Solved in '+fmt(secs)+'. '+(10-dn)+' more to reach level '+(lv+1)+'.';$('banner').hidden=false;
   $('btn').disabled=false;$('btn').textContent='NEXT PUZZLE';
   [523,659,784,1047].forEach((f,i)=>tone(f,.2,i*.1));
 }
@@ -253,10 +254,10 @@ newPuzzle();
 addEventListener('gd-pause',()=>{pAt=performance.now();});addEventListener('gd-resume',()=>{if(pAt)t0+=performance.now()-pAt;pAt=0;});
 // Save / continue: keeps this exact puzzle, the words you've found and your time.
 window.GD_SAVE={
-  get(){if(!P||done)return null;return {lv,theme,P,elapsed:(performance.now()-t0)/1000};},
+  get(){if(!P||done)return null;return {lv,dn,theme,P,elapsed:(performance.now()-t0)/1000};},
   describe(d){const f=d.P.words.filter(w=>w.found).length;return d.theme+' · level '+d.lv+' · '+f+' of '+d.P.words.length+' words found';},
   load(d){
-    lv=d.lv;theme=d.theme;P=d.P;done=false;sel=null;t0=performance.now()-d.elapsed*1000;
+    lv=d.lv;if(d.dn!=null)dn=d.dn;theme=d.theme;P=d.P;done=false;sel=null;t0=performance.now()-d.elapsed*1000;
     const i=$('intro');if(i)i.hidden=true;$('banner').hidden=true;$('btn').disabled=true;$('btn').textContent='FIND ALL THE WORDS';
     hud();list();resize();clearInterval(tick);tick=setInterval(hud,1000);
   }

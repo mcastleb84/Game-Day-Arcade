@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Word Scramble</title>
+<meta name="theme-color" content="#0d1511">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Graduate&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../puzzle-kit.css">
+<style>
+.play{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.cat{margin:0;font-size:17px;font-weight:600;color:var(--muted);letter-spacing:.05em;text-align:center;min-height:1.3em}
+.cat b{color:var(--gold)}
+.clock{width:min(100%,360px);height:8px;border-radius:4px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.clock i{display:block;height:100%;width:100%;background:var(--gold);transform-origin:left}
+.clock.low i{background:var(--bad)}
+.row{display:flex;justify-content:center;gap:var(--g,7px);width:100%}
+.slot,.tile{width:var(--s,44px);height:calc(var(--s,44px)*1.15);border-radius:7px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--display);font-size:calc(var(--s,44px)*.55);flex:none}
+.slot{border:2px dashed var(--line);background:transparent;cursor:pointer}
+.slot.full{border:2px solid #5b4a22;background:var(--panel);color:var(--chalk)}
+.slot.hint{border-color:var(--gold);color:var(--gold);cursor:default}
+.slot.good{background:var(--good);border-color:transparent;color:#06150d}
+.tile{background:var(--chalk);color:#14201a;cursor:pointer;box-shadow:0 3px 0 #9d9786;touch-action:manipulation;transition:transform .08s,opacity .15s}
+.tile:active{transform:translateY(2px);box-shadow:0 1px 0 #9d9786}
+.tile.used{opacity:.15;pointer-events:none;box-shadow:none}
+.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.tools{display:flex;gap:8px;width:100%;max-width:380px}
+.tools button{font-family:var(--body);font-weight:700;font-size:17px;letter-spacing:.06em;padding:10px 6px;background:var(--panel);color:var(--chalk);border:1px solid var(--line)}
+.tools button:disabled{color:#4c5e53;font-size:17px}
+</style>
+</head>
+<body>
+<div class="app">
+  <a class="back" href="../../">‹ All games</a>
+  <div class="board" aria-live="polite">
+    <div class="cell"><span class="lbl">Word</span><span class="val" id="wn">1/3</span></div>
+    <div class="cell mid"><span class="lbl">Level</span><span class="val" id="lv">1</span></div>
+    <div class="cell"><span class="lbl">Hints left</span><span class="val" id="hints">3</span></div>
+  </div>
+  <div class="prog"><span id="progTxt">Game 1 of 10</span><span class="dots" id="dots" aria-hidden="true"></span></div>
+  <div class="stage" id="stage">
+    <div class="play">
+      <p class="cat" id="cat"></p>
+      <div class="clock" id="clock" hidden><i id="bar"></i></div>
+      <div class="row" id="slots" aria-label="Your answer"></div>
+      <div class="row" id="tiles" aria-label="Scrambled letters"></div>
+      <div class="tools">
+        <button type="button" id="hintB">HINT</button>
+        <button type="button" id="mixB">SHUFFLE</button>
+        <button type="button" id="clrB">CLEAR</button>
+      </div>
+    </div>
+    <div class="banner" id="banner" hidden><h2 id="bh"></h2><p id="bp"></p></div>
+    <div class="intro" id="intro" role="dialog" aria-labelledby="introH">
+      <h2 id="introH">How to Play</h2>
+      <p class="goal">Unscramble the mixed-up letters to make a word. Unscramble every word in the game to win it.</p>
+      <ul>
+        <li><b>Spell</b><span>Tap the letters in order. Tap a letter in your answer to send it back. A keyboard works too.</span></li>
+        <li><b>Help</b><span>HINT puts the next right letter in place. SHUFFLE mixes the letters again.</span></li>
+        <li><b>Levels</b><span>Level 1 is 3 short words with a topic clue and no clock. Win 10 games to reach the next level. Words get longer, games get more words, the clue goes away, a clock starts and gets faster, and you get fewer hints. It never stops getting harder.</span></li>
+        <li><b>Saved</b><span>Your level is saved on this device.</span></li>
+      </ul>
+      <button id="introGo" type="button">LET'S PLAY</button>
+    </div>
+  </div>
+  <button id="btn" type="button" disabled>UNSCRAMBLE THE WORD</button>
+</div>
+
+<script src="../puzzle-kit.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const K=GDKit('wscr');
+
+const BANK={
+  Animals:'BEAR WOLF DEER GOAT LION TIGER ZEBRA MOOSE OTTER PANDA EAGLE SHARK CAMEL LLAMA WHALE BISON HORSE SKUNK RABBIT MONKEY TURTLE PARROT BEAVER DONKEY JAGUAR GIRAFFE PENGUIN DOLPHIN HAMSTER GORILLA LEOPARD OCTOPUS CHEETAH PEACOCK BUFFALO ELEPHANT KANGAROO SQUIRREL FLAMINGO ANTELOPE ALLIGATOR PORCUPINE',
+  Food:'RICE CAKE SOUP TACO CORN BEEF PIZZA BAGEL BREAD LEMON GRAPE CANDY TOAST CHILI MANGO HONEY PASTA WAFFLE PICKLE MUFFIN NOODLE CHEESE BURGER DONUT PEPPER BUTTER CARROT COOKIE BANANA POTATO PANCAKE BURRITO PRETZEL CUPCAKE OATMEAL BROWNIE LASAGNA SANDWICH MEATBALL BLUEBERRY PINEAPPLE SPAGHETTI CHEESECAKE',
+  Sports:'GOAL PUNT DUNK SNAP SACK BALL TEAM SCORE COACH PITCH LAYUP SPIKE BLITZ RELAY SKATE TACKLE HUDDLE SOCCER TENNIS HOCKEY BOXING GOALIE KICKOFF REBOUND PENALTY TROPHY JERSEY STADIUM DRIBBLE BASEBALL FOOTBALL QUARTER REFEREE OVERTIME TOUCHDOWN HOMERUN SCOREBOARD BASKETBALL VOLLEYBALL CHAMPION',
+  Home:'LAMP SOFA DOOR ROOF DESK RUG BED PILLOW MIRROR CLOSET CANDLE CARPET DRAWER LADDER KETTLE STAIRS ATTIC GARAGE WINDOW CURTAIN BLANKET TOASTER CHIMNEY KITCHEN HALLWAY BATHTUB BASEMENT BEDROOM CUPBOARD DOORBELL FIREPLACE BOOKSHELF',
+  Weather:'RAIN SNOW HAIL WIND MIST CLOUD STORM FROST SLEET SUNNY FOGGY BREEZE THUNDER RAINBOW TORNADO DRIZZLE MONSOON CLIMATE BLIZZARD SUNSHINE LIGHTNING HURRICANE FORECAST HUMIDITY',
+  Music:'SONG BAND DRUM HARP TUBA BASS PIANO FLUTE CELLO BANJO CHOIR TEMPO VIOLIN GUITAR RHYTHM MELODY CHORUS LYRICS TRUMPET CONCERT TROMBONE CLARINET HARMONICA SAXOPHONE ORCHESTRA',
+  Travel:'MAP TRIP TENT TAXI BOAT HOTEL TRAIN BEACH CABIN PLANE CRUISE TICKET BRIDGE SUBWAY AIRPORT LUGGAGE COMPASS HIGHWAY JOURNEY VACATION PASSPORT SUITCASE ADVENTURE',
+  Jobs:'CHEF COOK JUDGE NURSE PILOT BAKER COACH BARBER DOCTOR FARMER LAWYER BANKER SINGER DENTIST TEACHER PLUMBER MECHANIC ENGINEER CARPENTER SCIENTIST ARCHITECT FIREFIGHTER',
+  Nature:'LAKE CAVE TREE LEAF ROCK RIVER CLIFF SWAMP OCEAN FOREST VALLEY CANYON MEADOW DESERT JUNGLE ISLAND VOLCANO GLACIER PRAIRIE WATERFALL MOUNTAIN',
+  Clothes:'HAT VEST BELT SOCK SCARF BOOTS SHIRT JACKET HOODIE GLOVES JERSEY BLAZER BEANIE SNEAKER SWEATER SANDALS PAJAMAS OVERALLS SWEATSHIRT',
+  Space:'MOON STAR MARS SUN COMET ORBIT VENUS EARTH PLANET ROCKET METEOR NEBULA SATURN GALAXY ECLIPSE JUPITER NEPTUNE MERCURY ASTEROID UNIVERSE TELESCOPE ASTRONAUT'
+};
+const ALL=[];Object.entries(BANK).forEach(([c,s])=>s.split(' ').forEach(w=>{if(w.length>=4&&!ALL.some(x=>x.w===w))ALL.push({w,c});}));
+const sig=w=>[...w].sort().join('');
+
+// Level -> settings. No top level.
+//  len: word length range (4 letters at level 1, half a letter longer each level, up to 9-10)
+//  count: words per game (3 on levels 1-3, 4 on 4-7, 5 from 8)
+//  clue: topic shown on levels 1-5
+//  secs: clock per word (none on levels 1-2; 75 seconds at level 3, 5 fewer each level, never under 15)
+//  hints: per game (3 on 1-3, 2 on 4-7, 1 on 8-11, none from 12)
+function settings(L){
+  const lo=Math.min(4+Math.floor((L-1)/2),9),hi=Math.min(lo+((L-1)%2),10);
+  return {lo,hi,count:L<=3?3:L<=7?4:5,clue:L<=5,secs:L<=2?0:Math.max(15,75-(L-3)*5),hints:L<=3?3:L<=7?2:L<=11?1:0};
+}
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+let S,list=[],wi=0,cur=null,letters=[],ans=[],hintsLeft=0,phase='play',left=0,raf=0,last=0;
+
+function newGame(){
+  S=settings(K.level);
+  let pool=ALL.filter(x=>x.w.length>=S.lo&&x.w.length<=S.hi);
+  if(pool.length<S.count)pool=ALL.filter(x=>x.w.length>=S.lo-1);
+  list=shuf(pool.slice()).slice(0,S.count);
+  wi=0;hintsLeft=S.hints;phase='play';
+  K.hideBanner();$('btn').disabled=true;$('btn').textContent='UNSCRAMBLE THE WORD';
+  startWord();
+}
+function startWord(){
+  cur=list[wi];
+  // scramble, and make sure it doesn't spell the word (or another bank word)
+  let s;do{s=shuf([...cur.w]);}while(s.join('')===cur.w&&new Set(cur.w).size>1);
+  letters=s.map((ch,i)=>({ch,i,used:false}));
+  ans=new Array(cur.w.length).fill(null);
+  $('cat').innerHTML=S.clue?'Topic: <b>'+cur.c+'</b> · '+cur.w.length+' letters':cur.w.length+' letters';
+  left=S.secs;$('clock').hidden=!S.secs;$('clock').classList.remove('low');
+  draw();hud();
+  cancelAnimationFrame(raf);if(S.secs){last=performance.now();raf=requestAnimationFrame(loop);}
+}
+function loop(t){
+  const dt=(t-last)/1000;last=t;
+  if(phase!=='play')return;
+  if(!window.GD_PAUSED&&$('intro').hidden)left-=dt;
+  $('bar').style.transform='scaleX('+Math.max(0,left/S.secs)+')';
+  $('clock').classList.toggle('low',left<S.secs*.25);
+  if(left<=0)return end(false,'TIME\'S UP','The word was '+cur.w+'. Try another game.');
+  raf=requestAnimationFrame(loop);
+}
+function size(){
+  const n=cur.w.length,W=Math.min($('stage').clientWidth,520),g=n>8?5:7;
+  const s=Math.max(26,Math.min(58,(W-g*(n-1))/n));
+  document.querySelectorAll('.row').forEach(r=>{r.style.setProperty('--s',s+'px');r.style.setProperty('--g',g+'px');});
+}
+function draw(){
+  $('slots').innerHTML=ans.map((a,i)=>'<div class="slot'+(a?' full':'')+(a&&a.hint?' hint':'')+'" data-i="'+i+'">'+(a?a.ch:'')+'</div>').join('');
+  $('tiles').innerHTML=letters.map((l,i)=>'<div class="tile'+(l.used?' used':'')+'" data-i="'+i+'" role="button">'+l.ch+'</div>').join('');
+  $('hintB').disabled=!hintsLeft||phase!=='play';$('hintB').textContent=S.hints?'HINT':'NO HINTS';
+  size();
+}
+function hud(){$('wn').textContent=Math.min(wi+1,list.length)+'/'+list.length;$('hints').textContent=hintsLeft;}
+
+function put(li){
+  const l=letters[li];if(!l||l.used)return;
+  const at=ans.indexOf(null);if(at<0)return;
+  l.used=true;ans[at]={ch:l.ch,li};K.tone(480+at*25,.05);draw();
+  if(!ans.includes(null))check();
+}
+function take(si){const a=ans[si];if(!a||a.hint)return;letters[a.li].used=false;ans[si]=null;K.tone(300,.04);draw();}
+function check(){
+  const guess=ans.map(a=>a.ch).join('');
+  const ok=guess===cur.w||ALL.some(x=>x.w===guess&&sig(x.w)===sig(cur.w));
+  if(ok){
+    document.querySelectorAll('.slot').forEach(s=>s.classList.add('good'));K.tone(660,.1);K.tone(880,.14,.08);
+    phase='wait';cancelAnimationFrame(raf);
+    setTimeout(()=>{wi++;if(wi>=list.length)end(true);else{phase='play';hud();startWord();}},650);
+  }else{
+    K.tone(190,.14);const r=$('slots');r.classList.remove('shake');void r.offsetWidth;r.classList.add('shake');
+    setTimeout(()=>{ans.forEach((a,i)=>{if(a&&!a.hint){letters[a.li].used=false;ans[i]=null;}});draw();},380);
+  }
+}
+function hint(){
+  if(!hintsLeft||phase!=='play')return;
+  // clear wrong letters, then lock in the next right one
+  ans.forEach((a,i)=>{if(a&&!a.hint&&a.ch!==cur.w[i]){letters[a.li].used=false;ans[i]=null;}});
+  const i=ans.findIndex((a,k)=>!a||a.ch!==cur.w[k]);if(i<0)return;
+  if(ans[i]){letters[ans[i].li].used=false;}
+  const li=letters.findIndex(l=>!l.used&&l.ch===cur.w[i]);
+  letters[li].used=true;ans[i]={ch:cur.w[i],li,hint:true};hintsLeft--;K.tone(900,.08);
+  // keep the letters typed before it in order
+  draw();hud();if(!ans.includes(null))check();
+}
+function end(won,title,text){
+  phase='over';cancelAnimationFrame(raf);
+  if(won){
+    const up=K.win();
+    if(up){const s=settings(K.level);K.banner('LEVEL '+K.level+'!','You won 10 games. Words are now '+s.lo+(s.hi>s.lo?'-'+s.hi:'')+' letters'+(s.secs?', with a '+s.secs+'-second clock.':'.'),'up');}
+    else K.banner('UNSCRAMBLED!',(K.PER-K.done)+' more to reach level '+(K.level+1)+'.');
+    $('btn').textContent='NEXT GAME';
+  }else{
+    K.lose();K.banner(title,text,'lost');
+    ans=[...cur.w].map(ch=>({ch,hint:true}));letters.forEach(l=>l.used=true);draw();
+    $('btn').textContent='TRY AGAIN';
+  }
+  $('hintB').disabled=$('mixB').disabled=$('clrB').disabled=true;$('btn').disabled=false;
+}
+
+$('tiles').addEventListener('pointerdown',e=>{const t=e.target.closest('.tile');if(!t||phase!=='play'||window.GD_PAUSED)return;e.preventDefault();put(+t.dataset.i);});
+$('slots').addEventListener('pointerdown',e=>{const t=e.target.closest('.slot');if(!t||phase!=='play'||window.GD_PAUSED)return;take(+t.dataset.i);});
+$('hintB').addEventListener('click',hint);
+$('mixB').addEventListener('click',()=>{if(phase!=='play')return;
+  const free=letters.filter(l=>!l.used).map(l=>l.ch);shuf(free);let k=0;
+  // keep placed letters pointing at the right tiles: reshuffle only the unused ones' order
+  const order=letters.map((l,i)=>i).filter(i=>!letters[i].used);order.forEach(i=>{letters[i].ch=free[k++];});K.tone(400,.05);draw();});
+$('clrB').addEventListener('click',()=>{if(phase!=='play')return;ans.forEach((a,i)=>{if(a&&!a.hint){letters[a.li].used=false;ans[i]=null;}});draw();});
+addEventListener('keydown',e=>{
+  if(phase!=='play'||window.GD_PAUSED||!$('intro').hidden)return;
+  if(e.key==='Backspace'){const i=ans.map((a,k)=>a&&!a.hint?k:-1).filter(k=>k>=0).pop();if(i!=null)take(i);return;}
+  const ch=e.key.toUpperCase();if(!/^[A-Z]$/.test(ch))return;
+  const li=letters.findIndex(l=>!l.used&&l.ch===ch);if(li>=0)put(li);
+});
+$('btn').addEventListener('click',()=>{if(phase==='over'){$('mixB').disabled=$('clrB').disabled=false;newGame();}});
+$('introGo').addEventListener('click',()=>{$('intro').hidden=true;K.tone(0.0001,.01);});
+addEventListener('resize',()=>{if(cur)size();});
+newGame();
+})();
+</script>
+<script src="../../menu.js"></script>
+<script src="../../update-check.js"></script>
+</body>
+</html>

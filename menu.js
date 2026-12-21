@@ -39,7 +39,7 @@
   if(!back)return;
   const home=back.getAttribute('href')||'../../';
   const name=(document.title||'Game').trim();
-  const puzzle=/word-search|crossword|slide-puzzle|word-memory|word-match/.test(location.pathname);
+  const puzzle=/word-search|crossword|slide-puzzle|word-memory|word-match|word-scramble/.test(location.pathname);
 
   const bar=document.createElement('div');bar.className='gd-bar';
   bar.innerHTML='<button type="button" class="gd-menu-btn" aria-haspopup="dialog"><span class="gd-burger" aria-hidden="true"><i></i><i></i><i></i></span>MENU</button><span class="gd-title"></span>';

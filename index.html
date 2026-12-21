@@ -368,7 +368,7 @@ h1 span{color:var(--gold)}
       <div class="info">
         <span class="tag">Puzzle · Word search</span>
         <h2>Word Search</h2>
-        <p>Find the hidden words, with a new theme each time. Bigger grids and trickier directions every level.</p>
+        <p>Find the hidden words, with a new theme each time. Solve 10 to level up, with bigger grids and trickier directions every level.</p>
         <div class="meta">
           <span class="best">Solved <b id="best-ws">0</b></span>
           <a class="play" href="games/word-search/index.html">PLAY</a>
@@ -388,7 +388,7 @@ h1 span{color:var(--gold)}
       <div class="info">
         <span class="tag">Puzzle · Crossword</span>
         <h2>Crossword</h2>
-        <p>A brand-new crossword every time, with clues about all kinds of things. Solve one to level up.</p>
+        <p>A brand-new crossword every time, with clues about all kinds of things. Solve 10 to level up.</p>
         <div class="meta">
           <span class="best">Solved <b id="best-cw">0</b></span>
           <a class="play" href="games/crossword/index.html">PLAY</a>
@@ -475,6 +475,37 @@ h1 span{color:var(--gold)}
         <div class="meta">
           <span class="best">Level <b id="best-wmatch">1</b></span>
           <a class="play" href="games/word-match/index.html">PLAY</a>
+        </div>
+      </div>
+    </article>
+    <article class="card">
+      <a class="art" href="games/word-scramble/index.html" aria-label="Play Word Scramble">
+        <svg viewBox="0 0 320 180" role="img" aria-label="Scrambled letter tiles above answer slots spelling TROPHY">
+          <rect width="320" height="180" fill="#101a15"/>
+          <g font-family="Graduate, Georgia, serif" font-size="24" text-anchor="middle" dominant-baseline="central">
+            <rect x="52" y="28" width="32" height="38" rx="5" fill="#9d9786"/><rect x="52" y="25" width="32" height="38" rx="5" fill="#f3efe4"/><text x="68" y="44" fill="#14201a">P</text>
+            <rect x="88" y="28" width="32" height="38" rx="5" fill="#9d9786"/><rect x="88" y="25" width="32" height="38" rx="5" fill="#f3efe4"/><text x="104" y="44" fill="#14201a">H</text>
+            <rect x="124" y="28" width="32" height="38" rx="5" fill="#9d9786"/><rect x="124" y="25" width="32" height="38" rx="5" fill="#f3efe4"/><text x="140" y="44" fill="#14201a">Y</text>
+            <rect x="160" y="28" width="32" height="38" rx="5" fill="#9d9786"/><rect x="160" y="25" width="32" height="38" rx="5" fill="#f3efe4"/><text x="176" y="44" fill="#14201a">O</text>
+            <rect x="196" y="28" width="32" height="38" rx="5" fill="#9d9786"/><rect x="196" y="25" width="32" height="38" rx="5" fill="#f3efe4"/><text x="212" y="44" fill="#14201a">R</text>
+            <rect x="232" y="28" width="32" height="38" rx="5" fill="#9d9786"/><rect x="232" y="25" width="32" height="38" rx="5" fill="#f3efe4"/><text x="248" y="44" fill="#14201a">T</text>
+            <path d="M160 80 v22 M152 95 l8 8 8-8" stroke="#9fb1a5" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <rect x="52" y="116" width="32" height="38" rx="5" fill="#3fbf7f"/><text x="68" y="135" fill="#06150d">T</text>
+            <rect x="88" y="116" width="32" height="38" rx="5" fill="#3fbf7f"/><text x="104" y="135" fill="#06150d">R</text>
+            <rect x="124" y="116" width="32" height="38" rx="5" fill="#3fbf7f"/><text x="140" y="135" fill="#06150d">O</text>
+            <rect x="160" y="116" width="32" height="38" rx="5" fill="#3fbf7f"/><text x="176" y="135" fill="#06150d">P</text>
+            <rect x="196" y="116" width="32" height="38" rx="5" fill="#3fbf7f"/><text x="212" y="135" fill="#06150d">H</text>
+            <rect x="232" y="116" width="32" height="38" rx="5" fill="#3fbf7f"/><text x="248" y="135" fill="#06150d">Y</text>
+          </g>
+        </svg>
+      </a>
+      <div class="info">
+        <span class="tag">Puzzle · Word game</span>
+        <h2>Word Scramble</h2>
+        <p>Unscramble the mixed-up letters to make a word. Win 10 to level up: longer words, a clock and fewer hints.</p>
+        <div class="meta">
+          <span class="best">Level <b id="best-wscr">1</b></span>
+          <a class="play" href="games/word-scramble/index.html">PLAY</a>
         </div>
       </div>
     </article>
@@ -626,7 +657,7 @@ h1 span{color:var(--gold)}
 
 <script>
 // Each game saves its own best score in this browser; the lobby reads it to show on the card.
-const GAMES=[{id:'best-hi',key:'hi-best',none:'–'},{id:'best-bar',key:'bar-best',none:'–'},{id:'best-sp',key:'sp-wins',none:'0'},{id:'best-bw',key:'bw-wins',none:'0'},{id:'best-lb',key:'lb-best',none:'0'},{id:'best-lbw',key:'lbw-titles',none:'0'},{id:'best-pp',key:'pp-best',none:'–'},{id:'best-bp',key:'bp-best',none:'–'},{id:'best-sc',key:'sc-best',none:'–'},{id:'best-kb',key:'kb-wins',none:'0'},{id:'best-ws',key:'ws-solved',none:'0'},{id:'best-cw',key:'cw-solved',none:'0'},{id:'best-slp',key:'slide-level',none:'1'},{id:'best-wmem',key:'wmem-level',none:'1'},{id:'best-wmatch',key:'wmatch-level',none:'1'}];
+const GAMES=[{id:'best-hi',key:'hi-best',none:'–'},{id:'best-bar',key:'bar-best',none:'–'},{id:'best-sp',key:'sp-wins',none:'0'},{id:'best-bw',key:'bw-wins',none:'0'},{id:'best-lb',key:'lb-best',none:'0'},{id:'best-lbw',key:'lbw-titles',none:'0'},{id:'best-pp',key:'pp-best',none:'–'},{id:'best-bp',key:'bp-best',none:'–'},{id:'best-sc',key:'sc-best',none:'–'},{id:'best-kb',key:'kb-wins',none:'0'},{id:'best-ws',key:'ws-solved',none:'0'},{id:'best-cw',key:'cw-solved',none:'0'},{id:'best-slp',key:'slide-level',none:'1'},{id:'best-wmem',key:'wmem-level',none:'1'},{id:'best-wmatch',key:'wmatch-level',none:'1'},{id:'best-wscr',key:'wscr-level',none:'1'}];
 GAMES.forEach(g=>{let v=0;try{v=+localStorage.getItem(g.key)||0}catch(e){}const el=document.getElementById(g.id);if(el)el.textContent=v||g.none;});
 </script>
 

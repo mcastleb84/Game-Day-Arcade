@@ -93,7 +93,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
     </div>
     <div class="sheet" id="intro" role="dialog" aria-labelledby="introH">
       <h2 id="introH">How to Play</h2>
-      <p class="goal">Fill in every answer. Clues cover all kinds of things, like animals, food, places and science. Finish a puzzle to move up a level, and each level adds more words.</p>
+      <p class="goal">Fill in every answer. Clues cover all kinds of things, like animals, food, places and science. Solve 10 puzzles to move up a level, and each level adds more words.</p>
       <ul>
         <li><b>Pick</b><span>Tap a square to choose it. Tap it again to switch between Across and Down.</span></li>
         <li><b>Type</b><span>Use the keyboard at the bottom. The clue for the word you're on shows above it.</span></li>
@@ -363,7 +363,9 @@ function makePuzzle(lv){
 }
 
 /* ---------- state ---------- */
-let lv=+store.get('cw-level')||1,solved=+store.get('cw-solved')||0;
+let lv=+store.get('cw-level')||1,solved=+store.get('cw-solved')||0,dn=Math.min(9,+store.get('cw-done')||0);
+function lvShow(){$('lv').innerHTML=lv+'<small style="font-size:.55em;color:var(--muted);margin-left:5px">'+dn+'/10</small>';}
+
 let pAt=0,started=false,Z=null,user=[],bad=new Set(),rev=new Set(),cx=0,cy=0,dir='a',t0=0,done=false,cells=[];
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 setInterval(()=>{if(Z&&!done&&!window.GD_PAUSED&&$('intro').hidden)$('time').textContent=fmt((performance.now()-t0)/1000);},500);
@@ -371,7 +373,7 @@ setInterval(()=>{if(Z&&!done&&!window.GD_PAUSED&&$('intro').hidden)$('time').tex
 function newPuzzle(){
   Z=makePuzzle(lv);user=Z.sol.map(r=>r.map(()=>''));bad=new Set();rev=new Set();done=false;
   const f=Z.words.find(o=>o.d==='a')||Z.words[0];cx=f.x;cy=f.y;dir=f.d;
-  t0=performance.now();$('lv').textContent=lv;$('time').textContent='0:00';
+  t0=performance.now();lvShow();$('time').textContent='0:00';
   $('banner').hidden=true;$('kb').hidden=false;$('nextP').hidden=true;$('tools').style.visibility='';
   buildGrid();layout();render();
 }
@@ -449,9 +451,9 @@ function checkDone(){
   for(let y=0;y<Z.h;y++)for(let x=0;x<Z.w;x++){if(!Z.sol[y][x])continue;if(!user[y][x])full=false;else if(user[y][x]!==Z.sol[y][x])right=false;}
   if(!full)return;
   if(right){
-    done=true;solved++;lv++;store.set('cw-solved',solved);store.set('cw-level',lv);
+    done=true;solved++;dn++;const up=dn>=10;if(up){lv++;dn=0;}store.set('cw-solved',solved);store.set('cw-level',lv);store.set('cw-done',dn);lvShow();
     const secs=(performance.now()-t0)/1000;
-    $('bh').textContent='SOLVED!';$('bp').textContent='Finished in '+fmt(secs)+(rev.size?' with '+rev.size+' revealed':'')+'. Puzzles solved: '+solved+'.';$('banner').hidden=false;
+    $('bh').textContent=up?'LEVEL '+lv+'!':'SOLVED!';$('bp').textContent=up?'You solved 10 crosswords. More words from here.':'Finished in '+fmt(secs)+(rev.size?' with '+rev.size+' revealed':'')+'. '+(10-dn)+' more to reach level '+(lv+1)+'.';$('banner').hidden=false;
     $('kb').hidden=true;$('nextP').hidden=false;$('tools').style.visibility='hidden';
     [523,659,784,1047].forEach((f,i)=>tone(f,.2,i*.1));render();
   }else{
@@ -517,11 +519,11 @@ if(/[?&]test\b/.test(location.search))window.__cw={makePuzzle,get Z(){return Z},
 newPuzzle();
 // Save / continue: keeps this exact puzzle, every letter you've typed and your time.
 window.GD_SAVE={
-  get(){if(!Z||done)return null;if(!user.some(r=>r.some(Boolean)))return null;return {lv,Z,user,bad:[...bad],rev:[...rev],cx,cy,dir,elapsed:(performance.now()-t0)/1000};},
+  get(){if(!Z||done)return null;if(!user.some(r=>r.some(Boolean)))return null;return {lv,dn,Z,user,bad:[...bad],rev:[...rev],cx,cy,dir,elapsed:(performance.now()-t0)/1000};},
   describe(d){let f=0,t=0;d.Z.sol.forEach((r,y)=>r.forEach((c,x)=>{if(c){t++;if(d.user[y][x])f++;}}));return 'Level '+d.lv+' · '+f+' of '+t+' squares filled';},
   load(d){
-    lv=d.lv;Z=d.Z;user=d.user;bad=new Set(d.bad);rev=new Set(d.rev);cx=d.cx;cy=d.cy;dir=d.dir;done=false;started=true;
-    t0=performance.now()-d.elapsed*1000;$('intro').hidden=true;$('lv').textContent=lv;$('banner').hidden=true;$('kb').hidden=false;$('nextP').hidden=true;$('tools').style.visibility='';
+    lv=d.lv;if(d.dn!=null)dn=d.dn;Z=d.Z;user=d.user;bad=new Set(d.bad);rev=new Set(d.rev);cx=d.cx;cy=d.cy;dir=d.dir;done=false;started=true;
+    t0=performance.now()-d.elapsed*1000;$('intro').hidden=true;lvShow();$('banner').hidden=true;$('kb').hidden=false;$('nextP').hidden=true;$('tools').style.visibility='';
     buildGrid();layout();render();
   }
 };
