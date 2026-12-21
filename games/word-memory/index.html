@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Word Memory</title>
+<meta name="theme-color" content="#0d1511">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Graduate&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../puzzle-kit.css">
+<style>
+.play{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;overflow-y:auto;padding:4px 0}
+.say{margin:0;text-align:center;font-size:18px;font-weight:600;color:var(--muted);letter-spacing:.03em;line-height:1.3}
+.say b{color:var(--chalk)}
+.study{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:100%}
+.study span{font-family:var(--display);font-size:clamp(20px,6vw,28px);padding:8px 14px;border-radius:6px;background:var(--panel);border:1px solid var(--line);letter-spacing:.03em;animation:pop .25s ease-out both}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.timer{width:min(100%,360px);height:10px;border-radius:5px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:var(--gold);transform-origin:left}
+.pick{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:100%}
+.pick button{width:auto;min-width:30%;flex:1 1 30%;font-family:var(--body);font-weight:700;font-size:clamp(17px,4.8vw,21px);letter-spacing:.05em;padding:12px 8px;
+  background:var(--panel);color:var(--chalk);border:1px solid var(--line)}
+.pick button.hit{background:var(--good);color:#06150d;border-color:transparent}
+.pick button.miss{background:transparent;color:var(--bad);border-color:var(--bad);text-decoration:line-through}
+.pick button.missed{border:2px dashed var(--gold);color:var(--gold)}
+.pick button:disabled{cursor:default;font-size:clamp(17px,4.8vw,21px)}
+</style>
+</head>
+<body>
+<div class="app">
+  <a class="back" href="../../">‹ All games</a>
+  <div class="board" aria-live="polite">
+    <div class="cell"><span class="lbl">Words</span><span class="val" id="found">0/0</span></div>
+    <div class="cell mid"><span class="lbl">Level</span><span class="val" id="lv">1</span></div>
+    <div class="cell"><span class="lbl">Misses left</span><span class="val" id="lives">–</span></div>
+  </div>
+  <div class="prog"><span id="progTxt">Game 1 of 10</span><span class="dots" id="dots" aria-hidden="true"></span></div>
+  <div class="stage" id="stage">
+    <div class="play" id="play" aria-live="polite"></div>
+    <div class="banner" id="banner" hidden><h2 id="bh"></h2><p id="bp"></p></div>
+    <div class="intro" id="intro" role="dialog" aria-labelledby="introH">
+      <h2 id="introH">How to Play</h2>
+      <p class="goal">Study a list of words, then pick them out from a mix of words once they disappear.</p>
+      <ul>
+        <li><b>Study</b><span>The words show for a few seconds. Tap I'VE GOT IT if you're ready sooner.</span></li>
+        <li><b>Recall</b><span>Tap every word you saw. Tapping a word that wasn't on the list uses up a miss.</span></li>
+        <li><b>Levels</b><span>Level 1 is 3 words with lots of time. Win 10 games to reach the next level. Each level adds words, adds look-alike choices, gives you less time and fewer misses. It never stops getting harder.</span></li>
+        <li><b>Saved</b><span>Your level is saved on this device.</span></li>
+      </ul>
+      <button id="introGo" type="button">LET'S PLAY</button>
+    </div>
+  </div>
+  <button id="btn" type="button">I'M READY</button>
+</div>
+
+<script src="../puzzle-kit.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const K=GDKit('wmem');
+
+const BANK={
+  Animals:['TIGER','ZEBRA','OTTER','MOOSE','PANDA','EAGLE','SHARK','CAMEL','LLAMA','WHALE','RAVEN','BISON','HORSE','GOOSE','SKUNK','KOALA'],
+  Food:['PIZZA','BAGEL','TACO','WAFFLE','PICKLE','MUFFIN','NOODLE','CHEESE','BURGER','DONUT','PEPPER','LEMON','GRAPE','CANDY','TOAST','CHILI'],
+  Sports:['TOUCHDOWN','DUNK','HOMERUN','PUNT','GOAL','SPIKE','TACKLE','SLAM','PITCH','BLITZ','HUDDLE','LAYUP','REBOUND','STRIKE','FUMBLE','ACE'],
+  Home:['PILLOW','LAMP','SOFA','MIRROR','CLOSET','CANDLE','CARPET','DRAWER','LADDER','CURTAIN','BLANKET','KETTLE','TOASTER','STAIRS','ATTIC','GARAGE'],
+  Weather:['THUNDER','RAINBOW','TORNADO','DRIZZLE','BREEZE','FROST','SLEET','HAIL','STORM','CLOUD','FOG','SUNNY','BLIZZARD','MIST','HEATWAVE','GUST'],
+  Music:['GUITAR','PIANO','DRUMS','VIOLIN','TRUMPET','BANJO','FLUTE','CELLO','TUBA','HARP','MELODY','RHYTHM','CHORUS','TEMPO','BASS','ORGAN'],
+  Travel:['PASSPORT','TICKET','LUGGAGE','HOTEL','AIRPORT','CRUISE','BEACH','MAP','TRAIN','TAXI','SUBWAY','HIGHWAY','BRIDGE','COMPASS','TENT','CABIN'],
+  Jobs:['DOCTOR','BARBER','PILOT','CHEF','NURSE','FARMER','PLUMBER','LAWYER','BAKER','JUDGE','TEACHER','MECHANIC','DENTIST','SINGER','COACH','BANKER'],
+  Colors:['CRIMSON','TEAL','NAVY','OLIVE','IVORY','PEACH','MAROON','INDIGO','VIOLET','SILVER','GOLD','BEIGE','CORAL','AMBER','LIME','PLUM'],
+  Nature:['RIVER','FOREST','VALLEY','CANYON','MEADOW','DESERT','VOLCANO','GLACIER','CAVE','LAKE','SWAMP','JUNGLE','CLIFF','PEBBLE','MAPLE','FERN'],
+  Clothes:['JACKET','SCARF','SNEAKER','HOODIE','GLOVES','BOOTS','BELT','SOCKS','VEST','SWEATER','BLAZER','SANDAL','BEANIE','APRON','TIE','JERSEY'],
+  Space:['PLANET','COMET','ROCKET','ORBIT','METEOR','NEBULA','SATURN','MARS','VENUS','GALAXY','ECLIPSE','MOON','STAR','ASTEROID','JUPITER','LUNAR']
+};
+const CATS=Object.keys(BANK);
+
+// Level -> settings. No top level: every number keeps moving the right way until it reaches its floor or ceiling.
+//  words: how many to remember (3 at level 1, one more each level, up to 10)
+//  secs: study time (lots at first, a little less every level, never under 1 second per word)
+//  extra: wrong choices mixed in (grows each level; up to 20 choices on screen)
+//  misses: wrong taps allowed (2 on levels 1-2, 1 on levels 3-5, none after that)
+//  close: from level 4 the wrong choices come from the same topics as your words, so they're harder to tell apart
+function settings(L){
+  const words=Math.min(2+L,10);
+  return {words,secs:Math.max(words*1.0,words*2.2-(L-1)*.35),extra:Math.min(words+Math.floor(L/2),20-words),
+    misses:L<=2?2:L<=5?1:0,close:L>=4};
+}
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+let S,target=[],choices=[],got=new Set(),missesLeft=0,phase='ready',left=0,raf=0,last=0;
+
+function newRound(){
+  S=settings(K.level);
+  let pool;
+  if(S.close){const cs=shuf(CATS.slice()).slice(0,2);pool=shuf(cs.flatMap(c=>BANK[c]));}
+  else pool=shuf(CATS.flatMap(c=>BANK[c]));
+  pool=[...new Set(pool)];
+  target=pool.slice(0,S.words);
+  let rest=pool.slice(S.words);
+  if(rest.length<S.extra)rest=rest.concat(shuf(CATS.flatMap(c=>BANK[c]).filter(w=>!target.includes(w)&&!rest.includes(w))));
+  choices=shuf(target.concat(rest.slice(0,S.extra)));
+  got=new Set();missesLeft=S.misses;phase='ready';
+  K.hideBanner();hud();
+  $('play').innerHTML='<p class="say">Remember <b>'+S.words+' words</b>.<br>You\'ll have <b>'+Math.round(S.secs)+' seconds</b> to study them.</p>';
+  $('btn').disabled=false;$('btn').textContent="I'M READY";
+}
+function hud(){$('found').textContent=got.size+'/'+(S?S.words:0);$('lives').textContent=phase==='recall'||phase==='over'?missesLeft:(S?S.misses:'–');}
+
+function study(){
+  phase='study';left=S.secs;
+  $('play').innerHTML='<p class="say">Study these words</p><div class="study">'+target.map((w,i)=>'<span style="animation-delay:'+(i*60)+'ms">'+w+'</span>').join('')+'</div><div class="timer"><i id="bar"></i></div>';
+  $('btn').textContent="I'VE GOT IT";
+  last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+}
+function loop(t){
+  const dt=(t-last)/1000;last=t;
+  if(phase!=='study')return;
+  if(!window.GD_PAUSED)left-=dt;
+  const bar=$('bar');if(bar)bar.style.transform='scaleX('+Math.max(0,left/S.secs)+')';
+  if(left<=0)return recall();
+  raf=requestAnimationFrame(loop);
+}
+function recall(){
+  phase='recall';cancelAnimationFrame(raf);hud();
+  $('play').innerHTML='<p class="say">Tap the words you saw</p><div class="pick" id="pick">'+choices.map(w=>'<button type="button" data-w="'+w+'">'+w+'</button>').join('')+'</div>';
+  $('btn').disabled=true;$('btn').textContent='FIND ALL '+S.words+' WORDS';
+}
+$('play').addEventListener('click',e=>{
+  const bt=e.target.closest('.pick button');if(!bt||phase!=='recall'||bt.disabled||window.GD_PAUSED)return;
+  const w=bt.dataset.w;bt.disabled=true;
+  if(target.includes(w)){got.add(w);bt.classList.add('hit');K.tone(620+got.size*40,.1);hud();if(got.size===target.length)end(true);}
+  else{bt.classList.add('miss');missesLeft--;K.tone(200,.12);hud();if(missesLeft<0){missesLeft=0;hud();end(false);}}
+});
+function end(won){
+  phase='over';
+  document.querySelectorAll('.pick button').forEach(b=>{if(!b.disabled&&target.includes(b.dataset.w))b.classList.add('missed');b.disabled=true;});
+  if(won){
+    const up=K.win();
+    if(up){const s=settings(K.level);K.banner('LEVEL '+K.level+'!','You won 10 games. Now it\'s '+s.words+' words with less time to study.','up',3500);}
+    else K.banner('GOT THEM ALL!',(K.PER-K.done)+' more to reach level '+(K.level+1)+'.','',2200);
+    $('btn').textContent='NEXT GAME';
+  }else{
+    K.lose();K.banner('TOO MANY MISSES','The words you didn\'t get are outlined in gold. Try another.','lost',2600);
+    $('btn').textContent='TRY AGAIN';
+  }
+  $('btn').disabled=false;
+}
+$('btn').addEventListener('click',()=>{
+  if(phase==='ready')study();
+  else if(phase==='study')recall();
+  else if(phase==='over')newRound();
+});
+$('introGo').addEventListener('click',()=>{$('intro').hidden=true;K.tone(0.0001,.01);});
+newRound();
+})();
+</script>
+<script src="../../menu.js"></script>
+<script src="../../update-check.js"></script>
+</body>
+</html>

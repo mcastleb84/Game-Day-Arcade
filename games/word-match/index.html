@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Word Match</title>
+<meta name="theme-color" content="#0d1511">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Graduate&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../puzzle-kit.css">
+<style>
+.wrapc{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.mode{margin:0;font-size:16px;font-weight:600;color:var(--muted);letter-spacing:.04em;text-align:center}
+.mode b{color:var(--gold)}
+.cards{display:grid;gap:8px;width:100%}
+.card{position:relative;perspective:600px;cursor:pointer;touch-action:manipulation}
+.card .in{position:absolute;inset:0;transition:transform .3s;transform-style:preserve-3d}
+.card.up .in,.card.done .in{transform:rotateY(180deg)}
+.card .f{position:absolute;inset:0;border-radius:7px;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;padding:2px;text-align:center}
+.card .cb{background:repeating-linear-gradient(45deg,#1d3026 0 8px,#18281f 8px 16px);border:1px solid #33493c}
+.card .cb::after{content:"?";font-family:var(--display);color:#3e5a4a;font-size:24px}
+.card .front{transform:rotateY(180deg);background:var(--chalk);color:#14201a;font-weight:700;letter-spacing:.03em;white-space:nowrap;overflow:hidden;line-height:1}
+.card.done .front{background:var(--good);color:#06150d}
+.card.bad .front{background:#f4c6cd}
+</style>
+</head>
+<body>
+<div class="app">
+  <a class="back" href="../../">‹ All games</a>
+  <div class="board" aria-live="polite">
+    <div class="cell"><span class="lbl">Pairs</span><span class="val" id="found">0/0</span></div>
+    <div class="cell mid"><span class="lbl">Level</span><span class="val" id="lv">1</span></div>
+    <div class="cell"><span class="lbl" id="missLbl">Misses</span><span class="val" id="miss">0</span></div>
+  </div>
+  <div class="prog"><span id="progTxt">Game 1 of 10</span><span class="dots" id="dots" aria-hidden="true"></span></div>
+  <div class="stage" id="stage">
+    <div class="wrapc"><p class="mode" id="mode"></p><div class="cards" id="cards"></div></div>
+    <div class="banner" id="banner" hidden><h2 id="bh"></h2><p id="bp"></p></div>
+    <div class="intro" id="intro" role="dialog" aria-labelledby="introH">
+      <h2 id="introH">How to Play</h2>
+      <p class="goal">Flip two cards at a time and remember where each word is. Find every matching pair to win.</p>
+      <ul>
+        <li><b>Flip</b><span>Tap a card to turn it over, then tap another. If they match they stay up. If not, they flip back, so remember them.</span></li>
+        <li><b>Peek</b><span>On early levels every card shows for a moment at the start.</span></li>
+        <li><b>Opposites</b><span>From level 6 you match each word with its opposite, like HOT and COLD.</span></li>
+        <li><b>Levels</b><span>Level 1 is 3 pairs. Win 10 games to reach the next level. Each level adds pairs, shortens the peek and limits your misses. It never stops getting harder.</span></li>
+      </ul>
+      <button id="introGo" type="button">LET'S PLAY</button>
+    </div>
+  </div>
+  <button id="btn" type="button" disabled>FIND ALL THE PAIRS</button>
+</div>
+
+<script src="../puzzle-kit.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const K=GDKit('wmatch');
+const SAME=['TOUCHDOWN','HOMERUN','REBOUND','KICKOFF','HUDDLE','PENALTY','BUZZER','TROPHY','STADIUM','JERSEY','HELMET','REFEREE','DRIBBLE','PITCHER','GOALIE','SNEAKER',
+  'PIZZA','TIGER','ROCKET','GUITAR','RAINBOW','PILLOW','VOLCANO','PASSPORT','BARBER','CANDLE','DIAMOND','PENGUIN','THUNDER','LANTERN'];
+const OPP=[['HOT','COLD'],['UP','DOWN'],['DAY','NIGHT'],['BIG','SMALL'],['FAST','SLOW'],['WIN','LOSE'],['OPEN','CLOSED'],['HAPPY','SAD'],['LIGHT','DARK'],['EARLY','LATE'],
+  ['FULL','EMPTY'],['HARD','SOFT'],['LOUD','QUIET'],['OLD','NEW'],['WET','DRY'],['TALL','SHORT'],['IN','OUT'],['START','FINISH'],['ABOVE','BELOW'],['SWEET','SOUR'],
+  ['PUSH','PULL'],['LEFT','RIGHT'],['BUY','SELL'],['FRONT','BACK'],['ARRIVE','LEAVE'],['LAUGH','CRY'],['THICK','THIN'],['SUMMER','WINTER'],['ASK','ANSWER'],['MORE','LESS']];
+
+// Level -> settings. No top level.
+//  pairs: 3 at level 1, one more each level, up to 12 (24 cards)
+//  opp: from level 6, match opposites instead of the same word
+//  peek: seconds every card shows at the start (3s on levels 1-3, 1.5s on 4-5, none after)
+//  misses: wrong guesses allowed (no limit on levels 1-3, then a limit that shrinks every level down to one per pair)
+function settings(L){
+  const pairs=Math.min(2+L,12);
+  return {pairs,opp:L>=6,peek:L<=3?3:L<=5?1.5:0,misses:L<=3?Infinity:Math.max(pairs,pairs*3-(L-4))};
+}
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+let S,deck=[],open=[],found=0,misses=0,done=false,lock=false,peekT=0,cols=3;
+
+function newGame(){
+  S=settings(K.level);
+  deck=[];
+  if(S.opp)shuf(OPP.slice()).slice(0,S.pairs).forEach((p,i)=>{deck.push({w:p[0],k:i},{w:p[1],k:i});});
+  else shuf(SAME.slice()).slice(0,S.pairs).forEach((w,i)=>{deck.push({w,k:i},{w,k:i});});
+  shuf(deck);open=[];found=0;misses=0;done=false;lock=false;
+  $('mode').innerHTML=S.opp?'Match each word with its <b>opposite</b>':'Match the <b>same word</b>';
+  K.hideBanner();$('btn').disabled=true;$('btn').textContent='FIND ALL THE PAIRS';
+  build();hud();
+  if($('intro').hidden)peek();
+}
+function peek(){
+  clearTimeout(peekT);if(!S.peek)return;
+  lock=true;document.querySelectorAll('.card').forEach(c=>c.classList.add('up'));
+  peekT=setTimeout(function go(){if(window.GD_PAUSED){peekT=setTimeout(go,300);return;}
+    document.querySelectorAll('.card').forEach(c=>{if(!c.classList.contains('done'))c.classList.remove('up');});lock=false;},S.peek*1000);
+}
+function hud(){
+  $('found').textContent=found+'/'+S.pairs;
+  if(S.misses===Infinity){$('missLbl').textContent='Misses';$('miss').textContent=misses;}
+  else{$('missLbl').textContent='Misses left';$('miss').textContent=Math.max(0,S.misses-misses);}
+}
+function build(){
+  const el=$('cards');el.innerHTML='';
+  deck.forEach((d,i)=>{const c=document.createElement('div');c.className='card';c.dataset.i=i;c.setAttribute('role','button');c.setAttribute('aria-label','Card');
+    c.innerHTML='<div class="in"><div class="f cb"></div><div class="f front">'+d.w+'</div></div>';el.appendChild(c);});
+  resize();
+}
+function resize(){
+  const n=deck.length;cols=n<=6?3:4;const rows=Math.ceil(n/cols);
+  const st=$('stage'),W=Math.min(st.clientWidth,520),H=st.clientHeight-30,g=8;
+  const cw=(W-g*(cols-1))/cols,ch=Math.min(cw*0.8,(H-g*(rows-1))/rows);
+  const el=$('cards');el.style.gridTemplateColumns='repeat('+cols+','+cw+'px)';el.style.width=W+'px';
+  const longest=Math.max(...deck.map(d=>d.w.length));
+  const fs=Math.max(11,Math.min(ch*.36,cw*1.3/Math.max(4,longest)));
+  el.querySelectorAll('.card').forEach(c=>{c.style.height=ch+'px';c.querySelector('.front').style.fontSize=fs+'px';});
+}
+$('cards').addEventListener('pointerdown',e=>{
+  const c=e.target.closest('.card');if(!c||lock||done||window.GD_PAUSED||!$('intro').hidden)return;
+  if(c.classList.contains('up')||c.classList.contains('done'))return;
+  c.classList.add('up');open.push(c);K.tone(500,.05);
+  if(open.length<2)return;
+  const [a,b]=open;open=[];
+  if(deck[a.dataset.i].k===deck[b.dataset.i].k){
+    a.classList.add('done');b.classList.add('done');found++;K.tone(700+found*30,.1);hud();
+    if(found===S.pairs)setTimeout(()=>end(true),350);
+  }else{
+    misses++;hud();lock=true;a.classList.add('bad');b.classList.add('bad');
+    if(misses>S.misses){setTimeout(()=>end(false),500);return;}
+    setTimeout(()=>{a.classList.remove('up','bad');b.classList.remove('up','bad');lock=false;},800);
+  }
+});
+function end(won){
+  done=true;lock=false;
+  if(won){
+    const up=K.win();
+    if(up){const s=settings(K.level);K.banner('LEVEL '+K.level+'!','You won 10 games. Now it\'s '+s.pairs+' pairs'+(s.opp&&K.level===6?', and you match opposites':'')+'.','up');}
+    else K.banner('ALL MATCHED!',(misses?misses+(misses===1?' miss. ':' misses. '):'No misses! ')+(K.PER-K.done)+' more to reach level '+(K.level+1)+'.');
+    $('btn').textContent='NEXT GAME';
+  }else{
+    K.lose();document.querySelectorAll('.card').forEach(c=>c.classList.add('up'));
+    K.banner('OUT OF MISSES','Here\'s where everything was. Try another.','lost',2600);
+    $('btn').textContent='TRY AGAIN';
+  }
+  $('btn').disabled=false;
+}
+$('btn').addEventListener('click',()=>{if(done)newGame();});
+$('introGo').addEventListener('click',()=>{$('intro').hidden=true;K.tone(0.0001,.01);peek();});
+addEventListener('resize',resize);
+newGame();
+})();
+</script>
+<script src="../../menu.js"></script>
+<script src="../../update-check.js"></script>
+</body>
+</html>
