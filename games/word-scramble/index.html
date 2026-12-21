@@ -4,77 +4,141 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Word Scramble</title>
-<meta name="theme-color" content="#0d1511">
+<meta name="theme-color" content="#2b1d4a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Graduate&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Graduate&family=Barlow+Condensed:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap">
 <link rel="stylesheet" href="../puzzle-kit.css">
 <style>
-.play{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
-.cat{margin:0;font-size:17px;font-weight:600;color:var(--muted);letter-spacing:.05em;text-align:center;min-height:1.3em}
-.cat b{color:var(--gold)}
-.clock{width:min(100%,360px);height:8px;border-radius:4px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
-.clock i{display:block;height:100%;width:100%;background:var(--gold);transform-origin:left}
-.clock.low i{background:var(--bad)}
-.row{display:flex;justify-content:center;gap:var(--g,7px);width:100%}
-.slot,.tile{width:var(--s,44px);height:calc(var(--s,44px)*1.15);border-radius:7px;display:flex;align-items:center;justify-content:center;
-  font-family:var(--display);font-size:calc(var(--s,44px)*.55);flex:none}
-.slot{border:2px dashed var(--line);background:transparent;cursor:pointer}
-.slot.full{border:2px solid #5b4a22;background:var(--panel);color:var(--chalk)}
-.slot.hint{border-color:var(--gold);color:var(--gold);cursor:default}
-.slot.good{background:var(--good);border-color:transparent;color:#06150d}
-.tile{background:var(--chalk);color:#14201a;cursor:pointer;box-shadow:0 3px 0 #9d9786;touch-action:manipulation;transition:transform .08s,opacity .15s}
-.tile:active{transform:translateY(2px);box-shadow:0 1px 0 #9d9786}
-.tile.used{opacity:.15;pointer-events:none;box-shadow:none}
-.shake{animation:shake .35s}
-@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
-.subj{width:auto;align-self:center;font-family:var(--body);font-weight:700;font-size:17px;letter-spacing:.05em;padding:8px 16px;min-height:44px;background:var(--panel);color:var(--chalk);border:1px solid var(--line);border-radius:22px}
-.subj b{color:var(--gold)}
-.tools{display:flex;gap:8px;width:100%;max-width:380px}
-.tools button{font-family:var(--body);font-weight:700;font-size:17px;letter-spacing:.06em;padding:10px 6px;background:var(--panel);color:var(--chalk);border:1px solid var(--line)}
-.tools button:disabled{color:#4c5e53;font-size:17px}
+/* Wordscapes-style look: scenic backdrop, crossword grid of the game's words, a swipe letter wheel. */
+:root{--acc:#ff8a3d;--acc2:#e0662a;--round:"Nunito","Arial Rounded MT Bold","Helvetica Neue",Arial,sans-serif;--wheel:280px}
+html,body{background:#2b1d4a}
+.scene{position:fixed;inset:0;z-index:0;pointer-events:none}
+.scene svg{width:100%;height:100%;display:block}
+.scene::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.28) 0%,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 55%,rgba(0,0,0,.25) 100%)}
+.app{position:relative;z-index:1;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:8px;font-family:var(--round)}
+.top{display:flex;align-items:center;gap:10px;min-width:0}
+.top .back{color:#fff}
+.top .gd-menu-btn{background:rgba(255,255,255,.9);color:#2d2d3a;border:0;border-radius:20px;font-family:var(--round);font-weight:800;font-size:15px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.top .gd-title{font-family:var(--round);font-weight:900;font-size:19px;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.45)}
+.lvl{flex:none;margin-left:auto;font-weight:900;font-size:15px;letter-spacing:.08em;color:#fff;background:var(--acc);border-radius:20px;padding:6px 14px;box-shadow:0 2px 6px rgba(0,0,0,.3),inset 0 -3px 0 rgba(0,0,0,.18);white-space:nowrap}
+.lvl b{font-size:18px;margin-left:3px}
+.hud{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 14px;border-radius:18px;background:rgba(255,255,255,.9);color:#2d2d3a;
+  font:800 16px var(--round);border:0;width:auto;letter-spacing:0;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}
+.chip b{color:var(--acc2);font-weight:900}
+.chip.lives{cursor:default}
+.chip.lives .h{color:#e2405a;font-size:17px}
+.chip.lives.low{background:#ffe3e7}
+.hud .wt.pill{background:rgba(255,255,255,.9);color:#2d2d3a;border:0;font:800 16px var(--round);box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.hud .wt i{background:rgba(255,138,61,.35)}
+.hud .wt.low i{background:rgba(226,64,90,.45)}
+.prog{color:#fff;font-family:var(--round);font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.dots i{border-color:rgba(255,255,255,.75);background:rgba(255,255,255,.15)}
+.dots i.on{background:var(--acc);border-color:#fff}
+
+/* crossword grid */
+.stage{flex-direction:column}
+.grid{position:relative;flex:none}
+.sq{position:absolute;border-radius:16%;background:rgba(255,255,255,.82);box-shadow:0 2px 4px rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center;
+  font-family:var(--round);font-weight:900;color:#fff;line-height:1;transition:background .25s,box-shadow .25s}
+.sq.cur{background:rgba(255,255,255,.95);box-shadow:0 0 0 3px var(--acc),0 2px 6px rgba(0,0,0,.25)}
+.sq.hint{color:var(--acc2)}
+.sq.on{background:var(--acc);color:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18),0 2px 4px rgba(0,0,0,.25)}
+.sq.pop{animation:pop .42s cubic-bezier(.3,1.6,.5,1) both}
+.sq.show{background:rgba(255,255,255,.95);color:#c0392b;box-shadow:0 0 0 2px #e2405a}
+@keyframes pop{0%{transform:scale(.4)}100%{transform:scale(1)}}
+
+/* word being spelled + wheel */
+.deck{display:flex;flex-direction:column;align-items:center;gap:8px;padding-bottom:4px}
+.word{min-height:46px;display:flex;align-items:center;justify-content:center}
+.word span{display:inline-block;padding:4px 18px;border-radius:24px;background:var(--acc);color:#fff;font:900 30px var(--round);letter-spacing:.06em;
+  box-shadow:0 3px 8px rgba(0,0,0,.3);cursor:pointer}
+.word span:empty{display:none}
+.word.bad span{background:#e2405a;animation:shake .35s}
+.word.dup span{background:#7d7d90;animation:shake .35s}
+.word.good span{background:#3fbf7f}
+.word .msg{font:800 16px var(--round);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);background:none;box-shadow:none;padding:0}
+@keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.wheelrow{position:relative;width:100%;display:flex;justify-content:center}
+.wheel{position:relative;width:var(--wheel);height:var(--wheel);border-radius:50%;background:rgba(255,255,255,.86);
+  box-shadow:0 6px 18px rgba(0,0,0,.28);touch-action:none;flex:none}
+.wheel svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.ltr{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--round);font-weight:900;color:#2d2d3a;
+  transform:translate(-50%,-50%);transition:left .3s ease,top .3s ease,background .1s,color .1s;pointer-events:none}
+.ltr.sel{background:var(--acc);color:#fff}
+.side{position:absolute;bottom:2px;width:54px;height:54px;padding:0;border-radius:50%;background:rgba(255,255,255,.9);color:#2d2d3a;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.3)}
+.side svg{width:28px;height:28px}
+.side:disabled{background:rgba(255,255,255,.45);border:0;color:#666}
+.side.l{left:0}.side.r{right:0}
+.badge{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;border-radius:11px;background:var(--acc);color:#fff;font:900 13px/22px var(--round);
+  text-align:center;padding:0 5px;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.badge.zero{background:#9a9aa8}
+#btn{position:absolute;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:10px;width:auto;z-index:6;font-family:var(--round);font-weight:900;border-radius:28px;background:var(--acc);color:#fff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18),0 4px 10px rgba(0,0,0,.3)}
+
+/* banners and How to Play in the same light style */
+.banner{background:rgba(255,255,255,.97);border:0;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.35);color:#2d2d3a}
+.banner h2{font-family:var(--round);font-weight:900;color:var(--acc2)}
+.banner.lost h2{color:#e2405a}
+.banner.up{box-shadow:0 0 0 4px var(--acc),0 10px 30px rgba(0,0,0,.35)}
+.banner p{color:#55556a;font-weight:700}
+.intro{background:rgba(255,255,255,.98);border-radius:18px;color:#2d2d3a;font-family:var(--round)}
+.intro h2{font-family:var(--round);font-weight:900;color:var(--acc2)}
+.intro .goal{font-weight:700}
+.intro li{color:#55556a;font-weight:600}
+.intro li b{color:#2d2d3a;font-weight:900}
+.intro button{font-family:var(--round);font-weight:900;border-radius:26px;background:var(--acc);color:#fff}
+.intro button.alt{background:#eeeef3;color:#2d2d3a;border:0}
 </style>
 </head>
 <body>
+<div class="scene" id="scene" aria-hidden="true"></div>
 <div class="app">
-  <a class="back" href="../../">‹ All games</a>
-  <div class="board" aria-live="polite">
-    <div class="cell"><span class="lbl">Word</span><span class="val" id="wn">1/3</span></div>
-    <div class="cell mid"><span class="lbl">Level</span><span class="val" id="lv">1</span></div>
-    <div class="cell"><span class="lbl">Wrong left</span><span class="val" id="wrong">7</span></div>
+  <div class="top">
+    <a class="back" href="../../">‹ All games</a>
+    <span class="lvl">LEVEL<b id="lv">1</b></span>
+  </div>
+  <div class="hud" id="hud">
+    <button type="button" class="chip" id="subjBtn" aria-label="Change subject"><b id="subjName">–</b> ▾</button>
+    <span class="chip lives" id="livesChip" aria-label="Wrong guesses left"><span class="h">❤</span><span id="wrong">7</span> left</span>
   </div>
   <div class="prog"><span id="progTxt">Game 1 of 10</span><span class="dots" id="dots" aria-hidden="true"></span></div>
   <div class="stage" id="stage">
-    <div class="play">
-      <button type="button" class="subj" id="subjBtn" aria-label="Change subject">Subject: <b id="subjName">–</b> ▾</button>
-      <p class="cat" id="cat"></p>
-      <div class="row" id="slots" aria-label="Your answer"></div>
-      <div class="row" id="tiles" aria-label="Scrambled letters"></div>
-      <div class="tools">
-        <button type="button" id="hintB">HINT</button>
-        <button type="button" id="mixB">SHUFFLE</button>
-        <button type="button" id="clrB">CLEAR</button>
-      </div>
-    </div>
+    <div class="grid" id="grid" aria-label="Crossword"></div>
     <div class="banner" id="banner" hidden><h2 id="bh"></h2><p id="bp"></p></div>
     <div class="intro" id="intro" role="dialog" aria-labelledby="introH">
       <h2 id="introH">How to Play</h2>
-      <p class="goal">Unscramble the mixed-up letters to make a word. Pick a subject, like animals, food, Christmas or football, or make up your own. Unscramble every word in the game to win it.</p>
+      <p class="goal">Swipe across the letters on the wheel to spell a word and drop it into the crossword. Pick a subject, like animals, food, Christmas or football, or make your own. Fill in every word to win the game.</p>
       <ul>
-        <li><b>Spell</b><span>Tap the letters in order. Tap a letter in your answer to send it back. A keyboard works too.</span></li>
-        <li><b>Wrong</b><span>You can guess wrong 7 times in a game. The 8th wrong guess starts the game over at the same level.</span></li>
+        <li><b>Spell</b><span>Drag your finger from letter to letter, then let go. Slide back to undo a letter. You can also tap letters one at a time, or use a keyboard.</span></li>
+        <li><b>Grid</b><span>The glowing boxes are the word you're working on. Letters shared with words you've already found are filled in for you.</span></li>
+        <li><b>Wrong</b><span>You can guess wrong 7 times in a game. The 8th wrong guess starts the game over at the same level. Short swipes don't count.</span></li>
         <li><b>Time</b><span>You get 1 minute for each game. Tap the timer to change it or turn it off. If time runs out, the game starts over.</span></li>
-        <li><b>Help</b><span>HINT puts the next right letter in place. SHUFFLE mixes the letters again.</span></li>
-        <li><b>Levels</b><span>Level 1 is 3 short words and no clock. Win 10 games to reach the next level. Words get longer, games get more words, and you get fewer hints. It never stops getting harder.</span></li>
-        <li><b>Subject</b><span>Tap SUBJECT any time to pick another one or make your own with your own words. "Surprise me" picks a new one each game.</span></li>
+        <li><b>Help</b><span>The light bulb shows the next letter in the grid. The arrows shuffle the wheel.</span></li>
+        <li><b>Levels</b><span>Level 1 is 3 short words. Win 10 games to reach the next level. Words get longer, games get more words, and you get fewer hints. It never stops getting harder.</span></li>
+        <li><b>Subject</b><span>Tap the subject at the top any time to pick another one or make your own. "Surprise me" picks a new one each game.</span></li>
         <li><b>Saved</b><span>Your level is saved on this device.</span></li>
       </ul>
-      <button id="introSub" type="button" style="margin-top:auto;background:var(--panel);color:var(--chalk);border:1px solid var(--line)">PICK A SUBJECT</button>
+      <button id="introSub" type="button" class="alt" style="margin-top:auto">PICK A SUBJECT</button>
       <button id="introGo" type="button" style="margin-top:0">LET'S PLAY</button>
     </div>
   </div>
-  <button id="btn" type="button" disabled>UNSCRAMBLE THE WORD</button>
+  <div class="deck">
+    <div class="word" id="word" aria-live="polite"><span id="wordTxt"></span></div>
+    <div class="wheelrow">
+      <button type="button" class="side l" id="mixB" aria-label="Shuffle the letters">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>
+      </button>
+      <div class="wheel" id="wheel" role="group" aria-label="Letter wheel"><svg id="lines"></svg></div>
+      <button type="button" class="side r" id="hintB" aria-label="Hint">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="#ffd54a"/></svg>
+        <span class="badge" id="hintN">3</span>
+      </button>
+    </div>
+  </div>
+  <button id="btn" type="button" hidden>NEXT GAME</button>
 </div>
 
 <script src="../puzzle-kit.js"></script>
@@ -86,127 +150,301 @@ const $=id=>document.getElementById(id);
 const K=GDKit('wscr');
 
 let SUBJ='',WORDS=[];
-const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sig=w=>[...w].sort().join('');
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 
 // Level -> settings. No top level.
 //  len: word length range (4 letters at level 1, half a letter longer each level, up to 9-10)
 //  count: words per game (3 on levels 1-3, 4 on 4-7, 5 from 8)
-//  clue: topic shown on levels 1-5
-//  secs: clock per word (none on levels 1-2; 75 seconds at level 3, 5 fewer each level, never under 15)
 //  hints: per game (3 on 1-3, 2 on 4-7, 1 on 8-11, none from 12)
 function settings(L){
   const lo=Math.min(4+Math.floor((L-1)/2),9),hi=Math.min(lo+((L-1)%2),10);
-  return {lo,hi,count:L<=3?3:L<=7?4:5,clue:L<=5,secs:L<=2?0:Math.max(15,75-(L-3)*5),hints:L<=3?3:L<=7?2:L<=11?1:0};
+  return {lo,hi,count:L<=3?3:L<=7?4:5,hints:L<=3?3:L<=7?2:L<=11?1:0};
 }
-const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 
+/* ---------- scenery: a new landscape for each level ---------- */
+const SCENES=[
+  {sky:['#2b1d4a','#8e3b6b','#ff9a5a'],sun:'#ffe08a',m:['#6b3a6e','#4a2a58','#2e1c3e'],water:'#5d3a6a',acc:'#ff8a3d',acc2:'#e0662a'},   // sunset peaks
+  {sky:['#0f3b57','#2f8fa3','#bfe9d8'],sun:'#fff6c8',m:['#3f7f6a','#2a5e4d','#1b4034'],water:'#2a7685',acc:'#1fa58a',acc2:'#138a72'},   // forest lake
+  {sky:['#3a1f12','#c2562b','#ffc46b'],sun:'#fff0b0',m:['#b0532d','#8a3d22','#5e2a17'],water:'#9a4a2a',acc:'#e85d2a',acc2:'#c74418'},   // desert canyon
+  {sky:['#1b2f5c','#5b84c4','#dbe9fb'],sun:'#ffffff',m:['#a9c1e0','#7e9cc6','#4f6c9a'],water:'#6d8fc0',acc:'#3f7be0',acc2:'#2a62c4'},   // snowy range
+  {sky:['#08506b','#1ba3c6','#a8f0ef'],sun:'#fffbd5',m:['#2b8f7a','#1d6e5e','#0f4f44'],water:'#0f87a8',acc:'#14a7c4',acc2:'#0b88a3'},   // tropical bay
+  {sky:['#3b1d3a','#a3473d','#f6b04e'],sun:'#ffe9a8',m:['#b8642c','#8c4423','#5a2b1c'],water:'#8a4a3a',acc:'#d9822b',acc2:'#b8641a'}    // autumn ridge
+];
+function drawScene(L){
+  const s=SCENES[(L-1)%SCENES.length];
+  document.documentElement.style.setProperty('--acc',s.acc);document.documentElement.style.setProperty('--acc2',s.acc2);
+  document.querySelector('meta[name="theme-color"]').content=s.sky[0];
+  document.documentElement.style.background=document.body.style.background=s.sky[0];
+  const ridge=(y,amp,seed,col)=>{let d='M0 '+y;for(let x=0;x<=400;x+=20){const v=Math.sin(x*.021+seed)*amp+Math.sin(x*.057+seed*2.3)*amp*.45;d+=' L'+x+' '+(y-Math.abs(v)).toFixed(1);}return '<path d="'+d+' L400 800 L0 800Z" fill="'+col+'"/>';};
+  $('scene').innerHTML='<svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">'+
+    '<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+s.sky[0]+'"/><stop offset=".55" stop-color="'+s.sky[1]+'"/><stop offset=".8" stop-color="'+s.sky[2]+'"/></linearGradient>'+
+    '<radialGradient id="sg"><stop offset="0" stop-color="'+s.sun+'" stop-opacity=".9"/><stop offset="1" stop-color="'+s.sun+'" stop-opacity="0"/></radialGradient>'+
+    '<linearGradient id="wt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+s.sky[2]+'" stop-opacity=".55"/><stop offset="1" stop-color="'+s.water+'"/></linearGradient></defs>'+
+    '<rect width="400" height="800" fill="url(#sk)"/>'+
+    '<circle cx="270" cy="560" r="150" fill="url(#sg)"/><circle cx="270" cy="560" r="40" fill="'+s.sun+'"/>'+
+    ridge(600,90,L*1.7,s.m[0])+ridge(630,60,L*2.9+1,s.m[1])+ridge(660,34,L*.8+2,s.m[2])+
+    '<rect y="660" width="400" height="140" fill="url(#wt)"/>'+
+    '<g stroke="'+s.sun+'" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"><path d="M235 690h70M248 712h44M226 736h88M258 760h24"/></g>'+
+    '</svg>';
+}
+
+/* ---------- crossword: lay the game's words out so they cross where they share letters ---------- */
+function layout(words,aspect){
+  let best=null;
+  for(let t=0;t<60;t++){
+    const order=words.map((w,i)=>i);
+    if(t===0)order.sort((a,b)=>words[b].length-words[a].length);else shuf(order);
+    const cells=new Map(),pl=[];let loose=0;
+    const key=(r,c)=>r+','+c,at=(r,c)=>cells.get(key(r,c));
+    const bounds=()=>{let r0=1e9,c0=1e9,r1=-1e9,c1=-1e9;for(const x of cells.values()){r0=Math.min(r0,x.r);c0=Math.min(c0,x.c);r1=Math.max(r1,x.r);c1=Math.max(c1,x.c);}return {r0,c0,r1,c1};};
+    function fits(w,r,c,dir){ // dir 0 across, 1 down; returns crossings or -1
+      const dr=dir,dc=1-dir;let cross=0;
+      if(at(r-dr,c-dc)||at(r+dr*w.length,c+dc*w.length))return -1;
+      for(let k=0;k<w.length;k++){
+        const rr=r+dr*k,cc=c+dc*k,x=at(rr,cc);
+        if(x){if(x.ch!==w[k]||x[dir?'v':'h'])return -1;cross++;}
+        else if(at(rr+dc,cc+dr)||at(rr-dc,cc-dr))return -1;
+      }
+      return cross;
+    }
+    function put(i,r,c,dir){
+      const w=words[i],dr=dir,dc=1-dir;
+      for(let k=0;k<w.length;k++){const rr=r+dr*k,cc=c+dc*k;let x=at(rr,cc);if(!x){x={ch:w[k],r:rr,c:cc,h:false,v:false};cells.set(key(rr,cc),x);}x[dir?'v':'h']=true;}
+      pl[i]={r,c,dir};
+    }
+    put(order[0],0,0,0);
+    for(const i of order.slice(1)){
+      const w=words[i],b=bounds();let cand=null;
+      for(const x of cells.values())for(let k=0;k<w.length;k++){
+        if(w[k]!==x.ch)continue;
+        for(const dir of [0,1]){
+          if(x[dir?'v':'h'])continue;
+          const r=x.r-dir*k,c=x.c-(1-dir)*k,cr=fits(w,r,c,dir);if(cr<1)continue;
+          const R=Math.max(b.r1,r+dir*(w.length-1))-Math.min(b.r0,r)+1,C=Math.max(b.c1,c+(1-dir)*(w.length-1))-Math.min(b.c0,c)+1;
+          const sc=cr*25-R*C-Math.abs(Math.log((C/R)/aspect))*12+Math.random();
+          if(!cand||sc>cand.sc)cand={r,c,dir,sc};
+        }
+      }
+      if(cand)put(i,cand.r,cand.c,cand.dir);
+      else{loose++;put(i,b.r1+2,b.c0,0);}   // no shared letter fits: its own row underneath
+    }
+    const b=bounds(),R=b.r1-b.r0+1,C=b.c1-b.c0+1;
+    const score=loose*1000+R*C+Math.abs(Math.log((C/R)/aspect))*25;
+    if(!best||score<best.score)best={score,rows:R,cols:C,pl:pl.map(p=>({r:p.r-b.r0,c:p.c-b.c0,dir:p.dir}))};
+  }
+  return best;
+}
+
+/* ---------- game state ---------- */
 const WRONG=7;   // wrong guesses allowed per game; one more and the game starts over
-let wrongLeft=WRONG,S,list=[],wi=0,cur=null,letters=[],ans=[],hintsLeft=0,phase='play',left=0,raf=0,last=0;
+let wrongLeft=WRONG,S,list=[],wi=0,cur='',hintsLeft=0,phase='play';
+let LAY=null,cells=new Map(),wordsCells=[],solved=[];
+let wheelL=[],sel=[],drag=null,tapMode=false;
 
 function newGame(){
-  S=settings(K.level);
+  S=settings(K.level);drawScene(K.level);
   SUBJ=GDSubjects.next('wscr',SUBJ);WORDS=GDSubjects.words(SUBJ);$('subjName').textContent=SUBJ;
   // words of the right length from this subject; if there aren't enough, the closest lengths
   const off=w=>w.length<S.lo?S.lo-w.length:w.length>S.hi?w.length-S.hi:0;
-  list=shuf(WORDS.slice()).sort((a,b)=>off(a)-off(b)).slice(0,S.count).map(w=>({w,c:SUBJ}));
+  list=shuf([...new Set(WORDS)]).sort((a,b)=>off(a)-off(b)).slice(0,S.count);
   shuf(list);
+  const st=$('stage'),asp=Math.max(.6,Math.min(2,st.clientWidth/Math.max(120,st.clientHeight)));
+  LAY=layout(list,asp);
+  cells=new Map();wordsCells=list.map((w,i)=>{const p=LAY.pl[i],ks=[];
+    for(let k=0;k<w.length;k++){const r=p.r+p.dir*k,c=p.c+(1-p.dir)*k,kk=r+','+c;if(!cells.has(kk))cells.set(kk,{ch:w[k],r,c,on:false,hint:false});ks.push(kk);}
+    return ks;});
+  solved=list.map(()=>false);
+  // play the words in grid order (top to bottom, left to right) so it reads naturally
   wi=0;hintsLeft=S.hints;wrongLeft=WRONG;phase='play';T.start();
-  K.hideBanner();$('btn').disabled=true;$('btn').textContent='UNSCRAMBLE THE WORD';
-  startWord();
+  K.hideBanner();$('btn').hidden=true;$('mixB').disabled=false;
+  renderGrid(true);startWord();
 }
 function startWord(){
   cur=list[wi];
-  // scramble, and make sure it doesn't spell the word (or another bank word)
-  let s;do{s=shuf([...cur.w]);}while(s.join('')===cur.w&&new Set(cur.w).size>1);
-  letters=s.map((ch,i)=>({ch,i,used:false}));
-  ans=new Array(cur.w.length).fill(null);
-  $('cat').textContent=cur.w.length+' letters';
-  draw();hud();
+  let s;do{s=shuf([...cur]);}while(s.join('')===cur&&new Set(cur).size>1);
+  wheelL=s;sel=[];tapMode=false;
+  renderGrid();buildWheel();hud();showWord();
 }
-function timeUp(){if(phase==='play'||phase==='wait')end(false,"TIME'S UP",'The word was '+cur.w+'. Starting a new game…');}
-const T=GDTimer('wscr',{mount:document.querySelector('.board'),onUp:timeUp,what:'each game'});T.live(()=>phase==='play'||phase==='wait');
-function size(){
-  const n=cur.w.length,W=Math.min($('stage').clientWidth,520),g=n>8?5:7;
-  const s=Math.max(26,Math.min(58,(W-g*(n-1))/n));
-  document.querySelectorAll('.row').forEach(r=>{r.style.setProperty('--s',s+'px');r.style.setProperty('--g',g+'px');});
-}
-function draw(){
-  $('slots').innerHTML=ans.map((a,i)=>'<div class="slot'+(a?' full':'')+(a&&a.hint?' hint':'')+'" data-i="'+i+'">'+(a?a.ch:'')+'</div>').join('');
-  $('tiles').innerHTML=letters.map((l,i)=>'<div class="tile'+(l.used?' used':'')+'" data-i="'+i+'" role="button">'+l.ch+'</div>').join('');
-  $('hintB').disabled=!hintsLeft||phase!=='play';$('hintB').textContent=S.hints?'HINT ('+hintsLeft+')':'NO HINTS';
-  size();
-}
-function hud(){$('wn').textContent=Math.min(wi+1,list.length)+'/'+list.length;const w=$('wrong');w.textContent=wrongLeft;w.style.color=wrongLeft<=2?'var(--bad)':'';}
+function timeUp(){if(phase==='play'||phase==='wait')end(false,"TIME'S UP",'The word was '+cur+'. Starting a new game…');}
+const T=GDTimer('wscr',{mount:$('hud'),pill:true,onUp:timeUp,what:'each game'});T.live(()=>phase==='play'||phase==='wait');
 
-function put(li){
-  const l=letters[li];if(!l||l.used)return;
-  const at=ans.indexOf(null);if(at<0)return;
-  l.used=true;ans[at]={ch:l.ch,li};K.tone(480+at*25,.05);draw();
-  if(!ans.includes(null))check();
-}
-function take(si){const a=ans[si];if(!a||a.hint)return;letters[a.li].used=false;ans[si]=null;K.tone(300,.04);draw();}
-function check(){
-  const guess=ans.map(a=>a.ch).join('');
-  const ok=guess===cur.w||WORDS.some(w=>w===guess&&sig(w)===sig(cur.w));
-  if(ok){
-    document.querySelectorAll('.slot').forEach(s=>s.classList.add('good'));K.tone(660,.1);K.tone(880,.14,.08);
-    phase='wait';
-    setTimeout(()=>{wi++;if(wi>=list.length)end(true);else{phase='play';hud();startWord();}},650);
-  }else{
-    K.tone(190,.14);const r=$('slots');r.classList.remove('shake');void r.offsetWidth;r.classList.add('shake');
-    wrongLeft--;hud();
-    if(wrongLeft<0){wrongLeft=0;hud();return end(false,'8 WRONG GUESSES','The word was '+cur.w+'. Starting a new game…');}
-    setTimeout(()=>{if(phase!=='play')return;ans.forEach((a,i)=>{if(a&&!a.hint){letters[a.li].used=false;ans[i]=null;}});draw();},380);
+/* ---------- drawing ---------- */
+function renderGrid(fresh){
+  const g=$('grid'),st=$('stage');if(!LAY)return;
+  const W=st.clientWidth,H=st.clientHeight,gap=Math.max(3,Math.min(6,W/90));
+  const s=Math.max(18,Math.min(54,(W-gap*(LAY.cols-1))/LAY.cols,(H-8-gap*(LAY.rows-1))/LAY.rows));
+  g.style.width=(LAY.cols*s+(LAY.cols-1)*gap)+'px';g.style.height=(LAY.rows*s+(LAY.rows-1)*gap)+'px';
+  const curSet=new Set(phase==='play'||phase==='wait'?wordsCells[wi]||[]:[]);
+  if(fresh||g.children.length!==cells.size){
+    g.innerHTML='';for(const [k,x] of cells){const d=document.createElement('div');d.className='sq';d.dataset.k=k;x.el=d;g.appendChild(d);}
   }
+  for(const [k,x] of cells){
+    const d=x.el;
+    Object.assign(d.style,{left:x.c*(s+gap)+'px',top:x.r*(s+gap)+'px',width:s+'px',height:s+'px',fontSize:s*.62+'px'});
+    d.classList.toggle('on',x.on);d.classList.toggle('hint',!x.on&&x.hint);d.classList.toggle('show',!!x.show&&!x.on);
+    d.classList.toggle('cur',!x.on&&curSet.has(k));
+    d.textContent=x.on||x.hint||x.show?x.ch:'';
+  }
+}
+let WS=280;
+function sizeWheel(){
+  const app=document.querySelector('.app'),w=Math.min(app.clientWidth-32-2*62,320);
+  const h=innerHeight*.36;
+  WS=Math.max(170,Math.min(w,h));document.documentElement.style.setProperty('--wheel',WS+'px');
+}
+function buildWheel(){
+  sizeWheel();
+  const wh=$('wheel');wh.querySelectorAll('.ltr').forEach(e=>e.remove());
+  const n=wheelL.length,R=WS/2*(n<=4?.56:n<=6?.62:.68);
+  const d=Math.min(WS*.27,2*R*Math.sin(Math.PI/n)*.9);
+  wheelL=wheelL.map((ch,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;return {ch,x:WS/2+R*Math.cos(a),y:WS/2+R*Math.sin(a),d};});
+  wheelL.forEach((l,i)=>{const e=document.createElement('div');e.className='ltr';e.textContent=l.ch;l.el=e;
+    e.style.cssText='left:'+l.x+'px;top:'+l.y+'px;width:'+d+'px;height:'+d+'px;font-size:'+(Math.min(d*.72,WS*.15))+'px';wh.appendChild(e);});
+  drawLines();
+}
+function drawLines(tail){
+  const pts=sel.map(i=>wheelL[i].x.toFixed(1)+','+wheelL[i].y.toFixed(1));
+  if(tail&&sel.length)pts.push(tail.x.toFixed(1)+','+tail.y.toFixed(1));
+  const sw=(wheelL[0]?wheelL[0].d:40)*.17;
+  $('lines').innerHTML=pts.length>1?'<polyline points="'+pts.join(' ')+'" fill="none" stroke="var(--acc)" stroke-width="'+sw+'" stroke-linecap="round" stroke-linejoin="round"/>':'';
+  wheelL.forEach((l,i)=>l.el.classList.toggle('sel',sel.includes(i)));
+}
+function showWord(text,cls,isMsg){
+  const w=$('word');w.className='word'+(cls?' '+cls:'');
+  const t=$('wordTxt');t.className=isMsg?'msg':'';t.textContent=text||sel.map(i=>wheelL[i].ch).join('');
+}
+function hud(){
+  const w=$('wrong');w.textContent=wrongLeft;$('livesChip').classList.toggle('low',wrongLeft<=2);
+  $('hintN').textContent=hintsLeft;$('hintN').classList.toggle('zero',!hintsLeft);
+  $('hintB').disabled=!hintsLeft||phase!=='play';
+  $('hintB').setAttribute('aria-label',S&&S.hints?'Hint, '+hintsLeft+' left':'No hints on this level');
+}
+
+/* ---------- spelling on the wheel ---------- */
+function letterAt(x,y){
+  let best=-1,bd=1e9;
+  wheelL.forEach((l,i)=>{const dd=Math.hypot(l.x-x,l.y-y);if(dd<bd){bd=dd;best=i;}});
+  return best>=0&&bd<wheelL[best].d*.62?best:-1;
+}
+function add(i){sel.push(i);K.tone(420+sel.length*40,.05);drawLines();showWord();}
+function local(e){const r=$('wheel').getBoundingClientRect();return {x:(e.clientX-r.left)*WS/r.width,y:(e.clientY-r.top)*WS/r.height};}
+const live=()=>phase==='play'&&!window.GD_PAUSED&&$('intro').hidden;
+
+$('wheel').addEventListener('pointerdown',e=>{
+  if(!live())return;e.preventDefault();
+  const p=local(e),i=letterAt(p.x,p.y);if(i<0)return;
+  try{$('wheel').setPointerCapture(e.pointerId);}catch(_){}
+  if(tapMode&&sel.length){
+    // tapping: the last letter again takes it back; a new letter adds on
+    if(sel[sel.length-1]===i){sel.pop();K.tone(300,.04);drawLines();showWord();if(!sel.length)tapMode=false;return;}
+    if(sel.includes(i))return;
+    add(i);drag={id:e.pointerId,start:sel.length,moved:false};
+    if(sel.length===cur.length)submit();
+    return;
+  }
+  sel=[];add(i);drag={id:e.pointerId,start:1,moved:false};
+});
+$('wheel').addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId||!live())return;
+  const p=local(e),i=letterAt(p.x,p.y);
+  if(i>=0){
+    if(!sel.includes(i)){add(i);drag.moved=true;tapMode=false;}
+    else if(sel.length>1&&sel[sel.length-2]===i){sel.pop();K.tone(300,.04);drag.moved=true;showWord();}   // slide back to undo
+  }
+  drawLines(p);
+});
+function release(e){
+  if(!drag||drag.id!==e.pointerId)return;
+  const d=drag;drag=null;
+  if(phase!=='play'){drawLines();return;}
+  if(!sel.length){drawLines();return;}
+  if(sel.length>=cur.length){drawLines();submit();return;}
+  if(!d.moved){tapMode=true;drawLines();return;}   // a tap: keep the letters and keep tapping
+  // a swipe that stopped short: no penalty
+  sel=[];tapMode=false;drawLines();showWord('Use all '+cur.length+' letters','',true);K.tone(260,.06);
+  setTimeout(()=>{if(!sel.length&&phase==='play')showWord();},900);
+}
+$('wheel').addEventListener('pointerup',release);
+$('wheel').addEventListener('pointercancel',e=>{if(drag&&drag.id===e.pointerId){drag=null;sel=[];tapMode=false;drawLines();showWord();}});
+$('wordTxt').addEventListener('click',()=>{if(live()&&sel.length){sel=[];tapMode=false;drawLines();showWord();}});
+
+function submit(){
+  const guess=sel.map(i=>wheelL[i].ch).join('');
+  const ok=guess===cur||WORDS.some(w=>w===guess&&sig(w)===sig(cur));
+  if(ok){
+    phase='wait';showWord(guess,'good');K.tone(660,.1);K.tone(880,.14,.08);
+    fill(wi);
+    setTimeout(()=>{sel=[];drawLines();nextWord();},700);
+  }else if(list.some((w,j)=>solved[j]&&w===guess)){
+    showWord(guess,'dup');K.tone(330,.08);
+    setTimeout(()=>{if(phase!=='play')return;sel=[];tapMode=false;drawLines();showWord();},600);
+  }else{
+    K.tone(190,.14);showWord(guess,'bad');
+    wrongLeft--;hud();
+    if(wrongLeft<0){wrongLeft=0;hud();return end(false,'8 WRONG GUESSES','The word was '+cur+'. Starting a new game…');}
+    setTimeout(()=>{if(phase!=='play')return;sel=[];tapMode=false;drawLines();showWord();},600);
+  }
+}
+function fill(i){
+  solved[i]=true;
+  wordsCells[i].forEach((k,n)=>{const x=cells.get(k);if(!x.on){x.on=true;const el=x.el;el.classList.remove('pop');void el.offsetWidth;el.style.animationDelay=(n*60)+'ms';el.classList.add('pop');}});
+  renderGrid();
+}
+function nextWord(){
+  // any other word now fully filled by crossing letters counts as found
+  list.forEach((w,j)=>{if(!solved[j]&&wordsCells[j].every(k=>cells.get(k).on))solved[j]=true;});
+  const n=solved.findIndex(s=>!s);
+  if(n<0)return end(true);
+  wi=n;phase='play';startWord();
 }
 function hint(){
   if(!hintsLeft||phase!=='play')return;
-  // clear wrong letters, then lock in the next right one
-  ans.forEach((a,i)=>{if(a&&!a.hint&&a.ch!==cur.w[i]){letters[a.li].used=false;ans[i]=null;}});
-  const i=ans.findIndex((a,k)=>!a||a.ch!==cur.w[k]);if(i<0)return;
-  if(ans[i]){letters[ans[i].li].used=false;}
-  const li=letters.findIndex(l=>!l.used&&l.ch===cur.w[i]);
-  letters[li].used=true;ans[i]={ch:cur.w[i],li,hint:true};hintsLeft--;K.tone(900,.08);
-  // keep the letters typed before it in order
-  draw();hud();if(!ans.includes(null))check();
+  const k=wordsCells[wi].find(k=>{const x=cells.get(k);return !x.on&&!x.hint;});if(!k)return;
+  cells.get(k).hint=true;hintsLeft--;K.tone(900,.08);
+  const el=cells.get(k).el;el.classList.remove('pop');void el.offsetWidth;el.style.animationDelay='0ms';el.classList.add('pop');
+  renderGrid();hud();
 }
 function end(won,title,text){
-  phase='over';T.stop();
+  phase='over';T.stop();drag=null;sel=[];tapMode=false;drawLines();showWord();
+  $('hintB').disabled=$('mixB').disabled=true;
   if(won){
     const up=K.win();
-    if(up){const s=settings(K.level);K.banner('LEVEL '+K.level+'!','You won 10 games. Words are now '+s.lo+(s.hi>s.lo?'-'+s.hi:'')+' letters'+'.','up');}
-    else K.banner('UNSCRAMBLED!',(K.PER-K.done)+' more to reach level '+(K.level+1)+'.');
-    $('btn').textContent='NEXT GAME';
+    if(up){const s=settings(K.level);K.banner('LEVEL '+K.level+'!','You won 10 games. Words are now '+s.lo+(s.hi>s.lo?'-'+s.hi:'')+' letters, and you get a new view.','up');}
+    else K.banner('AWESOME!',(K.PER-K.done)+' more to reach level '+(K.level+1)+'.');
+    $('btn').textContent='NEXT GAME';$('btn').hidden=false;
   }else{
     K.lose();K.banner(title,text,'lost');
-    ans=[...cur.w].map(ch=>({ch,hint:true}));letters.forEach(l=>l.used=true);draw();
-    $('btn').textContent='STARTING OVER…';
+    for(const x of cells.values())if(!x.on)x.show=true;
+    renderGrid();
     // the game starts over by itself (same level; a lost game doesn't count toward the 10)
-    setTimeout(()=>{if(phase==='over'){$('mixB').disabled=$('clrB').disabled=false;newGame();}},2800);
+    setTimeout(()=>{if(phase==='over')newGame();},2800);
   }
-  $('hintB').disabled=$('mixB').disabled=$('clrB').disabled=true;$('btn').disabled=false;
 }
 
-$('tiles').addEventListener('pointerdown',e=>{const t=e.target.closest('.tile');if(!t||phase!=='play'||window.GD_PAUSED)return;e.preventDefault();put(+t.dataset.i);});
-$('slots').addEventListener('pointerdown',e=>{const t=e.target.closest('.slot');if(!t||phase!=='play'||window.GD_PAUSED)return;take(+t.dataset.i);});
 $('hintB').addEventListener('click',hint);
-$('mixB').addEventListener('click',()=>{if(phase!=='play')return;
-  const free=letters.filter(l=>!l.used).map(l=>l.ch);shuf(free);let k=0;
-  // keep placed letters pointing at the right tiles: reshuffle only the unused ones' order
-  const order=letters.map((l,i)=>i).filter(i=>!letters[i].used);order.forEach(i=>{letters[i].ch=free[k++];});K.tone(400,.05);draw();});
-$('clrB').addEventListener('click',()=>{if(phase!=='play')return;ans.forEach((a,i)=>{if(a&&!a.hint){letters[a.li].used=false;ans[i]=null;}});draw();});
-addEventListener('keydown',e=>{
-  if(phase!=='play'||window.GD_PAUSED||!$('intro').hidden)return;
-  if(e.key==='Backspace'){const i=ans.map((a,k)=>a&&!a.hint?k:-1).filter(k=>k>=0).pop();if(i!=null)take(i);return;}
-  const ch=e.key.toUpperCase();if(!/^[A-Z]$/.test(ch))return;
-  const li=letters.findIndex(l=>!l.used&&l.ch===ch);if(li>=0)put(li);
+$('mixB').addEventListener('click',()=>{
+  if(phase!=='play')return;
+  const n=wheelL.length;if(n<2)return;
+  const chosen=sel.map(i=>wheelL[i]);
+  const pos=shuf(wheelL.map(l=>({x:l.x,y:l.y})));
+  wheelL.forEach((l,i)=>{l.x=pos[i].x;l.y=pos[i].y;l.el.style.left=l.x+'px';l.el.style.top=l.y+'px';});
+  sel=chosen.map(c=>wheelL.indexOf(c));K.tone(400,.05);drawLines();
 });
-$('btn').addEventListener('click',()=>{if(phase==='over'){$('mixB').disabled=$('clrB').disabled=false;newGame();}});
-const pickSub=()=>GDSubjects.open('wscr',()=>{$('intro').hidden=true;SUBJ='';$('mixB').disabled=$('clrB').disabled=false;newGame();});
+addEventListener('keydown',e=>{
+  if(!live())return;
+  if(e.key==='Backspace'){if(sel.length){sel.pop();tapMode=!!sel.length;drawLines();showWord();}return;}
+  if(e.key==='Escape'){sel=[];tapMode=false;drawLines();showWord();return;}
+  if(e.key===' '){e.preventDefault();$('mixB').click();return;}
+  const ch=e.key.toUpperCase();if(!/^[A-Z]$/.test(ch))return;
+  const i=wheelL.findIndex((l,k)=>l.ch===ch&&!sel.includes(k));if(i<0)return;
+  tapMode=true;add(i);if(sel.length===cur.length)submit();
+});
+$('btn').addEventListener('click',()=>{if(phase==='over')newGame();});
+const pickSub=()=>GDSubjects.open('wscr',()=>{$('intro').hidden=true;SUBJ='';newGame();});
 $('subjBtn').addEventListener('click',pickSub);$('introSub').addEventListener('click',pickSub);
 $('introGo').addEventListener('click',()=>{$('intro').hidden=true;K.tone(0.0001,.01);});
-addEventListener('resize',()=>{if(cur)size();});
+let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!cur)return;const keep=sel.slice();const chs=wheelL.map(l=>l.ch);wheelL=chs;buildWheel();sel=keep;drawLines();renderGrid();},120);});
 newGame();
 })();
 </script>
