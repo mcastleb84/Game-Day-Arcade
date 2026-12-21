@@ -246,9 +246,8 @@ function newGame(){
   S=settings(K.level);drawScene(K.level);
   SUBJ=GDSubjects.next('wscr',SUBJ);WORDS=GDSubjects.words(SUBJ);$('subjName').textContent=SUBJ;
   // words of the right length from this subject; if there aren't enough, the closest lengths
-  const off=w=>w.length<S.lo?S.lo-w.length:w.length>S.hi?w.length-S.hi:0;
-  list=shuf([...new Set(WORDS)]).sort((a,b)=>off(a)-off(b)).slice(0,S.count);
-  shuf(list);
+  // new words each game: skips words you've had lately until every fitting word in the subject has had a turn
+  list=GDSubjects.pick('wscr',SUBJ,S.count,S.lo,S.hi);
   const st=$('stage'),asp=Math.max(.6,Math.min(2,st.clientWidth/Math.max(120,st.clientHeight)));
   LAY=layout(list,asp);
   cells=new Map();wordsCells=list.map((w,i)=>{const p=LAY.pl[i],ks=[];
