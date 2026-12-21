@@ -40,7 +40,7 @@
   <div class="board" aria-live="polite">
     <div class="cell"><span class="lbl">Word</span><span class="val" id="wn">1/3</span></div>
     <div class="cell mid"><span class="lbl">Level</span><span class="val" id="lv">1</span></div>
-    <div class="cell"><span class="lbl">Hints left</span><span class="val" id="hints">3</span></div>
+    <div class="cell"><span class="lbl">Wrong left</span><span class="val" id="wrong">7</span></div>
   </div>
   <div class="prog"><span id="progTxt">Game 1 of 10</span><span class="dots" id="dots" aria-hidden="true"></span></div>
   <div class="stage" id="stage">
@@ -61,6 +61,7 @@
       <p class="goal">Unscramble the mixed-up letters to make a word. Unscramble every word in the game to win it.</p>
       <ul>
         <li><b>Spell</b><span>Tap the letters in order. Tap a letter in your answer to send it back. A keyboard works too.</span></li>
+        <li><b>Wrong</b><span>You can guess wrong 7 times in a game. The 8th wrong guess, or running out of time, starts the game over at the same level.</span></li>
         <li><b>Help</b><span>HINT puts the next right letter in place. SHUFFLE mixes the letters again.</span></li>
         <li><b>Levels</b><span>Level 1 is 3 short words with a topic clue and no clock. Win 10 games to reach the next level. Words get longer, games get more words, the clue goes away, a clock starts and gets faster, and you get fewer hints. It never stops getting harder.</span></li>
         <li><b>Saved</b><span>Your level is saved on this device.</span></li>
@@ -105,14 +106,15 @@ function settings(L){
 }
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 
-let S,list=[],wi=0,cur=null,letters=[],ans=[],hintsLeft=0,phase='play',left=0,raf=0,last=0;
+const WRONG=7;   // wrong guesses allowed per game; one more and the game starts over
+let wrongLeft=WRONG,S,list=[],wi=0,cur=null,letters=[],ans=[],hintsLeft=0,phase='play',left=0,raf=0,last=0;
 
 function newGame(){
   S=settings(K.level);
   let pool=ALL.filter(x=>x.w.length>=S.lo&&x.w.length<=S.hi);
   if(pool.length<S.count)pool=ALL.filter(x=>x.w.length>=S.lo-1);
   list=shuf(pool.slice()).slice(0,S.count);
-  wi=0;hintsLeft=S.hints;phase='play';
+  wi=0;hintsLeft=S.hints;wrongLeft=WRONG;phase='play';
   K.hideBanner();$('btn').disabled=true;$('btn').textContent='UNSCRAMBLE THE WORD';
   startWord();
 }
@@ -133,7 +135,7 @@ function loop(t){
   if(!window.GD_PAUSED&&$('intro').hidden)left-=dt;
   $('bar').style.transform='scaleX('+Math.max(0,left/S.secs)+')';
   $('clock').classList.toggle('low',left<S.secs*.25);
-  if(left<=0)return end(false,'TIME\'S UP','The word was '+cur.w+'. Try another game.');
+  if(left<=0)return end(false,'TIME\'S UP','The word was '+cur.w+'. Starting a new game…');
   raf=requestAnimationFrame(loop);
 }
 function size(){
@@ -144,10 +146,10 @@ function size(){
 function draw(){
   $('slots').innerHTML=ans.map((a,i)=>'<div class="slot'+(a?' full':'')+(a&&a.hint?' hint':'')+'" data-i="'+i+'">'+(a?a.ch:'')+'</div>').join('');
   $('tiles').innerHTML=letters.map((l,i)=>'<div class="tile'+(l.used?' used':'')+'" data-i="'+i+'" role="button">'+l.ch+'</div>').join('');
-  $('hintB').disabled=!hintsLeft||phase!=='play';$('hintB').textContent=S.hints?'HINT':'NO HINTS';
+  $('hintB').disabled=!hintsLeft||phase!=='play';$('hintB').textContent=S.hints?'HINT ('+hintsLeft+')':'NO HINTS';
   size();
 }
-function hud(){$('wn').textContent=Math.min(wi+1,list.length)+'/'+list.length;$('hints').textContent=hintsLeft;}
+function hud(){$('wn').textContent=Math.min(wi+1,list.length)+'/'+list.length;const w=$('wrong');w.textContent=wrongLeft;w.style.color=wrongLeft<=2?'var(--bad)':'';}
 
 function put(li){
   const l=letters[li];if(!l||l.used)return;
@@ -165,7 +167,9 @@ function check(){
     setTimeout(()=>{wi++;if(wi>=list.length)end(true);else{phase='play';hud();startWord();}},650);
   }else{
     K.tone(190,.14);const r=$('slots');r.classList.remove('shake');void r.offsetWidth;r.classList.add('shake');
-    setTimeout(()=>{ans.forEach((a,i)=>{if(a&&!a.hint){letters[a.li].used=false;ans[i]=null;}});draw();},380);
+    wrongLeft--;hud();
+    if(wrongLeft<0){wrongLeft=0;hud();return end(false,'8 WRONG GUESSES','The word was '+cur.w+'. Starting a new game…');}
+    setTimeout(()=>{if(phase!=='play')return;ans.forEach((a,i)=>{if(a&&!a.hint){letters[a.li].used=false;ans[i]=null;}});draw();},380);
   }
 }
 function hint(){
@@ -189,7 +193,9 @@ function end(won,title,text){
   }else{
     K.lose();K.banner(title,text,'lost');
     ans=[...cur.w].map(ch=>({ch,hint:true}));letters.forEach(l=>l.used=true);draw();
-    $('btn').textContent='TRY AGAIN';
+    $('btn').textContent='STARTING OVER…';
+    // the game starts over by itself (same level; a lost game doesn't count toward the 10)
+    setTimeout(()=>{if(phase==='over'){$('mixB').disabled=$('clrB').disabled=false;newGame();}},2800);
   }
   $('hintB').disabled=$('mixB').disabled=$('clrB').disabled=true;$('btn').disabled=false;
 }
