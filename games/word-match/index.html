@@ -24,6 +24,9 @@
 .card .front{transform:rotateY(180deg);background:var(--chalk);color:#14201a;font-weight:700;letter-spacing:.03em;white-space:nowrap;overflow:hidden;line-height:1}
 .card.done .front{background:var(--good);color:#06150d}
 .card.bad .front{background:#f4c6cd}
+.subj-chip{width:auto;flex:none;font-family:var(--body);font-weight:700;font-size:15px;letter-spacing:.04em;padding:5px 12px;min-height:34px;background:rgba(17,22,33,.85);color:var(--chalk);border:1px solid var(--line);border-radius:999px}
+.subj-chip b{color:var(--gold)}
+.prog{flex-wrap:wrap}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&display=swap">
 <link rel="stylesheet" href="../../theme.css">
@@ -36,7 +39,7 @@
     <div class="cell mid"><span class="lbl">Level</span><span class="val" id="lv">1</span></div>
     <div class="cell"><span class="lbl" id="missLbl">Misses</span><span class="val" id="miss">0</span></div>
   </div>
-  <div class="prog"><span id="progTxt">Game 1 of 10</span><span class="dots" id="dots" aria-hidden="true"></span></div>
+  <div class="prog"><button type="button" class="subj-chip" id="subjBtn" aria-label="Change subject">Subject: <b id="subjName">–</b> ▾</button><span id="progTxt">Game 1 of 10</span><span class="dots" id="dots" aria-hidden="true"></span></div>
   <div class="stage" id="stage">
     <div class="wrapc"><p class="mode" id="mode"></p><div class="cards" id="cards"></div></div>
     <div class="banner" id="banner" hidden><h2 id="bh"></h2><p id="bp"></p></div>
@@ -46,9 +49,10 @@
       <ul>
         <li><b>Flip</b><span>Tap a card to turn it over, then tap another. If they match they stay up. If not, they flip back, so remember them.</span></li>
         <li><b>Peek</b><span>On early levels every card shows for a moment at the start.</span></li>
-        <li><b>Opposites</b><span>From level 6 you match each word with its opposite, like HOT and COLD.</span></li>
+        <li><b>Opposites</b><span>From level 6 you match each word with its opposite, like HOT and COLD. Before that, the words come from your subject.</span></li>
         <li><b>Time</b><span>You get 1 minute for each game. Tap the timer to change it or turn it off.</span></li>
         <li><b>Levels</b><span>Level 1 is 3 pairs. Win 10 games to reach the next level. Each level adds pairs, shortens the peek and limits your misses. It never stops getting harder.</span></li>
+        <li><b>Subject</b><span>Tap SUBJECT to pick one, like animals, food or football, or make your own. The background matches your subject and changes every level.</span></li>
       </ul>
       <button id="introGo" type="button">LET'S PLAY</button>
     </div>
@@ -57,6 +61,8 @@
 </div>
 
 <script src="../puzzle-kit.js"></script>
+<script src="../word-subjects.js"></script>
+<script src="../word-scenes.js"></script>
 <script src="../word-timer.js"></script>
 <script>
 (()=>{
@@ -82,11 +88,13 @@ const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i
 const T=GDTimer('wmatch',{mount:document.querySelector('.board'),onUp:()=>{if(!done)end(false,true);},what:'each game'});T.live(()=>!done);
 let S,deck=[],open=[],found=0,misses=0,done=false,lock=false,peekT=0,cols=3;
 
+let SUBJ='';
 function newGame(){
   S=settings(K.level);
+  SUBJ=GDSubjects.next('wmatch',SUBJ);$('subjName').textContent=SUBJ;GDScene.mount(SUBJ,K.level);   // background matches the subject
   deck=[];
   if(S.opp)shuf(OPP.slice()).slice(0,S.pairs).forEach((p,i)=>{deck.push({w:p[0],k:i},{w:p[1],k:i});});
-  else shuf(SAME.slice()).slice(0,S.pairs).forEach((w,i)=>{deck.push({w,k:i},{w,k:i});});
+  else GDSubjects.pick('wmatch',SUBJ,S.pairs,4,8).forEach((w,i)=>{deck.push({w,k:i},{w,k:i});});
   shuf(deck);open=[];found=0;misses=0;done=false;lock=false;
   $('mode').innerHTML=S.opp?'Match each word with its <b>opposite</b>':'Match the <b>same word</b>';
   K.hideBanner();$('btn').disabled=true;$('btn').textContent='FIND ALL THE PAIRS';
@@ -151,8 +159,12 @@ function end(won,late){
 $('btn').addEventListener('click',()=>{if(done)newGame();});
 $('introGo').addEventListener('click',()=>{$('intro').hidden=true;K.tone(0.0001,.01);peek();});
 addEventListener('resize',resize);
+window.GDNewRound=()=>{SUBJ='';newGame();};
 newGame();
 })();
+</script>
+<script>
+document.getElementById('subjBtn').addEventListener('click',()=>GDSubjects.open('wmatch',()=>{document.getElementById('intro').hidden=true;window.GDNewRound&&window.GDNewRound();}));
 </script>
 <script src="../../menu.js"></script>
 <script src="../../update-check.js"></script>

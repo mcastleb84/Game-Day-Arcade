@@ -26,6 +26,9 @@
 .pick button.miss{background:transparent;color:var(--bad);border-color:var(--bad);text-decoration:line-through}
 .pick button.missed{border:2px dashed var(--gold);color:var(--gold)}
 .pick button:disabled{cursor:default;font-size:clamp(17px,4.8vw,21px)}
+.subj-chip{width:auto;flex:none;font-family:var(--body);font-weight:700;font-size:15px;letter-spacing:.04em;padding:5px 12px;min-height:34px;background:rgba(17,22,33,.85);color:var(--chalk);border:1px solid var(--line);border-radius:999px}
+.subj-chip b{color:var(--gold)}
+.prog{flex-wrap:wrap}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&display=swap">
 <link rel="stylesheet" href="../../theme.css">
@@ -38,7 +41,7 @@
     <div class="cell mid"><span class="lbl">Level</span><span class="val" id="lv">1</span></div>
     <div class="cell"><span class="lbl">Misses left</span><span class="val" id="lives">–</span></div>
   </div>
-  <div class="prog"><span id="progTxt">Game 1 of 10</span><span class="dots" id="dots" aria-hidden="true"></span></div>
+  <div class="prog"><button type="button" class="subj-chip" id="subjBtn" aria-label="Change subject">Subject: <b id="subjName">–</b> ▾</button><span id="progTxt">Game 1 of 10</span><span class="dots" id="dots" aria-hidden="true"></span></div>
   <div class="stage" id="stage">
     <div class="play" id="play" aria-live="polite"></div>
     <div class="banner" id="banner" hidden><h2 id="bh"></h2><p id="bp"></p></div>
@@ -50,6 +53,7 @@
         <li><b>Recall</b><span>Tap every word you saw. Tapping a word that wasn't on the list uses up a miss.</span></li>
         <li><b>Time</b><span>After studying, you get 1 minute to tap the words. Tap the timer to change it or turn it off.</span></li>
         <li><b>Levels</b><span>Level 1 is 3 words with lots of time. Win 10 games to reach the next level. Each level adds words, adds look-alike choices, gives you less time and fewer misses. It never stops getting harder.</span></li>
+        <li><b>Subject</b><span>Tap SUBJECT to pick one, like animals, food or football, or make your own. The background matches your subject and changes every level.</span></li>
         <li><b>Saved</b><span>Your level is saved on this device.</span></li>
       </ul>
       <button id="introGo" type="button">LET'S PLAY</button>
@@ -59,6 +63,8 @@
 </div>
 
 <script src="../puzzle-kit.js"></script>
+<script src="../word-subjects.js"></script>
+<script src="../word-scenes.js"></script>
 <script src="../word-timer.js"></script>
 <script>
 (()=>{
@@ -79,7 +85,7 @@ const BANK={
   Clothes:['JACKET','SCARF','SNEAKER','HOODIE','GLOVES','BOOTS','BELT','SOCKS','VEST','SWEATER','BLAZER','SANDAL','BEANIE','APRON','TIE','JERSEY'],
   Space:['PLANET','COMET','ROCKET','ORBIT','METEOR','NEBULA','SATURN','MARS','VENUS','GALAXY','ECLIPSE','MOON','STAR','ASTEROID','JUPITER','LUNAR']
 };
-const CATS=Object.keys(BANK);
+const CATS=Object.keys(BANK);   // (older built-in lists; words now come from the shared subjects)
 
 // Level -> settings. No top level: every number keeps moving the right way until it reaches its floor or ceiling.
 //  words: how many to remember (3 at level 1, one more each level, up to 10)
@@ -97,15 +103,17 @@ const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i
 const T=GDTimer('wmem',{mount:document.querySelector('.board'),onUp:()=>{if(phase==='recall')end(false,true);},what:'tapping the words after you study them'});T.live(()=>phase==='recall');
 let S,target=[],choices=[],got=new Set(),missesLeft=0,phase='ready',left=0,raf=0,last=0;
 
+let SUBJ='';
 function newRound(){
   S=settings(K.level);
-  let pool;
-  if(S.close){const cs=shuf(CATS.slice()).slice(0,2);pool=shuf(cs.flatMap(c=>BANK[c]));}
-  else pool=shuf(CATS.flatMap(c=>BANK[c]));
-  pool=[...new Set(pool)];
-  target=pool.slice(0,S.words);
-  let rest=pool.slice(S.words);
-  if(rest.length<S.extra)rest=rest.concat(shuf(CATS.flatMap(c=>BANK[c]).filter(w=>!target.includes(w)&&!rest.includes(w))));
+  // words come from the player's subject; fresh ones each round until the subject has been used up
+  SUBJ=GDSubjects.next('wmem',SUBJ);$('subjName').textContent=SUBJ;GDScene.mount(SUBJ,K.level);
+  const fit=w=>w.length<=10;
+  target=GDSubjects.pick('wmem',SUBJ,S.words,4,8).filter(fit);
+  if(target.length<S.words)target=target.concat(shuf(GDSubjects.words(SUBJ).filter(w=>fit(w)&&!target.includes(w)))).slice(0,S.words);
+  // wrong choices: other words from the same subject, topped up from other subjects if it runs short
+  let rest=shuf([...new Set(GDSubjects.words(SUBJ))].filter(w=>fit(w)&&!target.includes(w)));
+  if(rest.length<S.extra){const all=GDSubjects.all();rest=rest.concat(shuf(Object.keys(all).flatMap(k=>all[k]).filter(w=>fit(w)&&!target.includes(w)&&!rest.includes(w))));}
   choices=shuf(target.concat(rest.slice(0,S.extra)));
   got=new Set();missesLeft=S.misses;phase='ready';
   K.hideBanner();hud();T.reset();
@@ -159,8 +167,12 @@ $('btn').addEventListener('click',()=>{
   else if(phase==='over')newRound();
 });
 $('introGo').addEventListener('click',()=>{$('intro').hidden=true;K.tone(0.0001,.01);});
+window.GDNewRound=()=>{SUBJ='';cancelAnimationFrame(raf);newRound();};
 newRound();
 })();
+</script>
+<script>
+document.getElementById('subjBtn').addEventListener('click',()=>GDSubjects.open('wmem',()=>{document.getElementById('intro').hidden=true;window.GDNewRound&&window.GDNewRound();}));
 </script>
 <script src="../../menu.js"></script>
 <script src="../../update-check.js"></script>

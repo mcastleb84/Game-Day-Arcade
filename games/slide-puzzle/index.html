@@ -38,7 +38,8 @@
       <p class="goal">Slide the numbered tiles back into order, 1 in the top-left corner and the empty space at the bottom-right.</p>
       <ul>
         <li><b>Slide</b><span>Tap a tile next to the empty space to slide it over. Tap a tile further along the same row or column to slide the whole line.</span></li>
-        <li><b>Gold</b><span>A tile turns gold when it's in its right spot.</span></li>
+        <li><b>Right</b><span>A tile lights up blue when it's in its right spot.</span></li>
+        <li><b>Scene</b><span>Every level has its own background, from a savanna to outer space.</span></li>
         <li><b>Levels</b><span>Level 1 is easy. Solve 10 puzzles to reach the next level. Each level is more mixed up, and the board grows from 3×3 to 4×4 to 5×5. It never stops getting harder.</span></li>
         <li><b>Saved</b><span>Your level is saved, and you can save a puzzle halfway through from the menu.</span></li>
       </ul>
@@ -49,6 +50,7 @@
 </div>
 
 <script src="../puzzle-kit.js"></script>
+<script src="../word-scenes.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -63,8 +65,11 @@ function solvedBoard(){const a=[];for(let i=1;i<n*n;i++)a.push(i);a.push(0);retu
 function isSolved(){for(let i=0;i<n*n-1;i++)if(b[i]!==i+1)return false;return true;}
 function nbrs(i){const r=Math.floor(i/n),c=i%n,o=[];if(r>0)o.push(i-n);if(r<n-1)o.push(i+n);if(c>0)o.push(i-1);if(c<n-1)o.push(i+1);return o;}
 
+// Background: a different scene every level (savanna, under the sea, space, stadium...), with its own time of day.
+const SCENES=['Animals','Ocean','Space','Christmas','Garden','Football','Travel','Dinosaurs','Music','Nature','Basketball','Fruit','Countries','Birds','Soccer','Colors'];
+function scene(){GDScene.mount(SCENES[(K.level-1)%SCENES.length],K.level);}
 function newPuzzle(){
-  const s=settings(K.level);n=s.n;b=solvedBoard();
+  const s=settings(K.level);scene();n=s.n;b=solvedBoard();
   // random walk of the empty space, never undoing the last slide: always solvable
   let e=n*n-1,prev=-1;
   do{for(let k=0;k<s.mix;k++){const o=nbrs(e).filter(x=>x!==prev),x=o[Math.floor(Math.random()*o.length)];b[e]=b[x];b[x]=0;prev=e;e=x;}}while(isSolved());
@@ -126,7 +131,7 @@ window.GD_SAVE={
   load(d){
     K.restore(d.lv,d.dn);n=d.n;b=d.b;moves=d.moves;done=false;t0=performance.now()-d.elapsed*1000;pAt=0;
     $('intro').hidden=true;K.hideBanner();$('btn').disabled=true;$('btn').textContent='SLIDE THE TILES INTO ORDER';
-    build();hud();clearInterval(tick);tick=setInterval(hud,1000);
+    build();hud();clearInterval(tick);tick=setInterval(hud,1000);scene();
   }
 };
 })();

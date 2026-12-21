@@ -77,6 +77,10 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .sheet ul li{display:grid;grid-template-columns:5.2em 1fr;gap:8px;font-size:15px;color:var(--muted);cursor:default;padding:0}
 .sheet ul li b{color:var(--chalk);letter-spacing:.06em;text-transform:uppercase;font-size:13px;padding-top:1px}
 .sheet .close{margin-top:auto}
+/* solid backing so the subject background shows around the puzzle, not through the keys */
+.kb{background:rgba(8,11,17,.92);padding:8px 6px;border-radius:12px}
+.grid{background:rgba(8,11,17,.88);border-radius:6px}
+.tools button{background-color:rgba(17,22,33,.96)!important}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&display=swap">
 <link rel="stylesheet" href="../../theme.css">
@@ -114,6 +118,8 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
   </div>
 </div>
 
+<script src="../word-subjects.js"></script>
+<script src="../word-scenes.js"></script>
 <script src="../word-timer.js"></script>
 <script>
 (()=>{
@@ -381,12 +387,20 @@ function timeUp(){
 }
 setInterval(()=>{if(Z&&!done&&!window.GD_PAUSED&&$('intro').hidden)$('time').textContent=fmt((performance.now()-t0)/1000);},500);
 
+// Background: the subject most of this puzzle's answers belong to (animals, food, sports...), with the level's time of day.
+function sceneFor(){
+  const all=GDSubjects.all(),count={};
+  Z.words.forEach(o=>{for(const k in GDScene.subjects){if((all[k]||[]).includes(o.w))count[k]=(count[k]||0)+1;}});
+  const keys=Object.keys(GDScene.subjects);
+  let best=keys[(lv-1)%keys.length],n=0;for(const k in count)if(count[k]>n){n=count[k];best=k;}
+  GDScene.mount(best,lv);
+}
 function newPuzzle(){
   Z=makePuzzle(lv);user=Z.sol.map(r=>r.map(()=>''));bad=new Set();rev=new Set();done=false;
   const f=Z.words.find(o=>o.d==='a')||Z.words[0];cx=f.x;cy=f.y;dir=f.d;
   t0=performance.now();lvShow();$('time').textContent='0:00';
   $('banner').hidden=true;$('kb').hidden=false;$('nextP').hidden=true;$('tools').style.visibility='';
-  buildGrid();layout();render();T.start();
+  buildGrid();layout();render();T.start();sceneFor();
 }
 const wordAt=(x,y,d)=>Z.words.find(o=>o.d===d&&(d==='a'?(o.y===y&&x>=o.x&&x<o.x+o.w.length):(o.x===x&&y>=o.y&&y<o.y+o.w.length)));
 const cellsOf=o=>Array.from({length:o.w.length},(_,i)=>o.d==='a'?[o.x+i,o.y]:[o.x,o.y+i]);
@@ -535,7 +549,7 @@ window.GD_SAVE={
   load(d){
     lv=d.lv;if(d.dn!=null)dn=d.dn;Z=d.Z;user=d.user;bad=new Set(d.bad);rev=new Set(d.rev);cx=d.cx;cy=d.cy;dir=d.dir;done=false;started=true;
     t0=performance.now()-d.elapsed*1000;$('intro').hidden=true;lvShow();$('banner').hidden=true;$('kb').hidden=false;$('nextP').hidden=true;$('tools').style.visibility='';
-    buildGrid();layout();render();T.start();
+    buildGrid();layout();render();T.start();sceneFor();
   }
 };
 })();
