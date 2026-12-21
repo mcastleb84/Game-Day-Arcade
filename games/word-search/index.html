@@ -79,6 +79,7 @@ button:focus-visible{outline:3px solid #5aa8ff;outline-offset:2px}
         <li><b>Directions</b><span>Words run across and down at first. Later levels add diagonals and backwards words.</span></li>
         <li><b>Levels</b><span>Solve 10 puzzles to move up a level. The grid gets bigger and there are more words to find as you go.</span></li>
         <li><b>Subject</b><span>Tap SUBJECT at the top any time to pick another one or make your own with your own words. "Surprise me" picks a new one each puzzle.</span></li>
+        <li><b>Time</b><span>You get 1 minute to find every word. Tap the timer to change it or turn it off. If time runs out, try a new puzzle.</span></li>
         <li><b>Saved</b><span>Your level is saved, so you can pick up where you left off.</span></li>
       </ul>
       <button id="introSub" type="button" style="margin-top:auto;background:var(--panel);color:var(--chalk);border:1px solid var(--line)">PICK A SUBJECT</button>
@@ -90,6 +91,7 @@ button:focus-visible{outline:3px solid #5aa8ff;outline-offset:2px}
 </div>
 
 <script src="../word-subjects.js"></script>
+<script src="../word-timer.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -140,6 +142,7 @@ function build(lv,themeName){
 
 /* ---------- state ---------- */
 let pAt=0,lv=+store.get('ws-level')||1,dn=Math.min(9,+store.get('ws-done')||0),solved=+store.get('ws-solved')||0,P=null,theme='',sel=null,t0=0,done=false,tick=null;
+const T=GDTimer('ws',{mount:document.querySelector('.board'),onUp:timeUp,what:'each puzzle'});T.live(()=>!!P&&!done);
 const COLORS=['rgba(242,179,61,.42)','rgba(90,168,255,.42)','rgba(214,51,74,.42)','rgba(80,190,120,.42)','rgba(180,120,255,.42)','rgba(255,140,60,.42)'];
 
 function newPuzzle(){
@@ -149,7 +152,7 @@ function newPuzzle(){
   done=false;sel=null;t0=performance.now();$('banner').hidden=true;
   $('btn').disabled=true;$('btn').textContent='FIND ALL THE WORDS';
   hud();list();resize();
-  clearInterval(tick);tick=setInterval(hud,1000);
+  clearInterval(tick);tick=setInterval(hud,1000);T.start();
 }
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function hud(){
@@ -162,8 +165,14 @@ function list(){
   P.words.forEach(w=>{const s=document.createElement('span');s.textContent=w.w;if(w.found)s.className='found';el.appendChild(s);});
 }
 function lvShow(){$('lv').innerHTML=lv+'<small style="font-size:.55em;color:var(--muted);margin-left:5px">'+dn+'/10</small>';}
+function timeUp(){
+  if(done||!P)return;done=true;clearInterval(tick);sel=null;
+  const f=P.words.filter(w=>w.found).length;P.words.forEach(w=>{if(!w.found)w.missed=true;});draw();
+  $('bh').textContent="TIME'S UP";$('bp').textContent='You found '+f+' of '+P.words.length+'. The rest are marked in red. This one doesn\'t count, so try another.';$('banner').hidden=false;
+  $('btn').disabled=false;$('btn').textContent='TRY AGAIN';tone(220,.18);tone(160,.28,.14);
+}
 function finish(){
-  done=true;clearInterval(tick);
+  done=true;clearInterval(tick);T.stop();
   const secs=(performance.now()-t0)/1000;
   solved++;dn++;const up=dn>=10;if(up){lv++;dn=0;}store.set('ws-solved',solved);store.set('ws-level',lv);store.set('ws-done',dn);lvShow();
   $('bh').textContent=up?'LEVEL '+lv+'!':'ALL FOUND!';$('bp').textContent=up?'You solved 10 puzzles. Bigger grids and trickier words from here.':'Solved in '+fmt(secs)+'. '+(10-dn)+' more to reach level '+(lv+1)+'.';$('banner').hidden=false;
@@ -192,7 +201,7 @@ function capsule(x0,y0,x1,y1,col){
 function draw(){
   ctx.clearRect(0,0,S,S);
   ctx.fillStyle='#16221b';ctx.beginPath();ctx.roundRect?ctx.roundRect(0,0,S,S,6):ctx.rect(0,0,S,S);ctx.fill();
-  for(const w of P.words)if(w.found)capsule(w.x0,w.y0,w.x1,w.y1,w.col);
+  for(const w of P.words)if(w.found)capsule(w.x0,w.y0,w.x1,w.y1,w.col);else if(w.missed)capsule(w.x0,w.y0,w.x1,w.y1,'rgba(226,85,106,.38)');
   if(sel)capsule(sel.x0,sel.y0,sel.x1,sel.y1,'rgba(243,239,228,.28)');
   ctx.fillStyle='#f3efe4';ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.font='700 '+Math.round(CS*.58)+'px "Barlow Condensed","Arial Narrow",Arial,sans-serif';
@@ -247,7 +256,7 @@ window.GD_SAVE={
   load(d){
     lv=d.lv;if(d.dn!=null)dn=d.dn;theme=d.theme;P=d.P;done=false;sel=null;t0=performance.now()-d.elapsed*1000;
     const i=$('intro');if(i)i.hidden=true;$('banner').hidden=true;$('btn').disabled=true;$('btn').textContent='FIND ALL THE WORDS';
-    hud();list();resize();clearInterval(tick);tick=setInterval(hud,1000);
+    hud();list();resize();clearInterval(tick);tick=setInterval(hud,1000);T.start();
   }
 };
 })();

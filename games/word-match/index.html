@@ -45,6 +45,7 @@
         <li><b>Flip</b><span>Tap a card to turn it over, then tap another. If they match they stay up. If not, they flip back, so remember them.</span></li>
         <li><b>Peek</b><span>On early levels every card shows for a moment at the start.</span></li>
         <li><b>Opposites</b><span>From level 6 you match each word with its opposite, like HOT and COLD.</span></li>
+        <li><b>Time</b><span>You get 1 minute for each game. Tap the timer to change it or turn it off.</span></li>
         <li><b>Levels</b><span>Level 1 is 3 pairs. Win 10 games to reach the next level. Each level adds pairs, shortens the peek and limits your misses. It never stops getting harder.</span></li>
       </ul>
       <button id="introGo" type="button">LET'S PLAY</button>
@@ -54,6 +55,7 @@
 </div>
 
 <script src="../puzzle-kit.js"></script>
+<script src="../word-timer.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -75,6 +77,7 @@ function settings(L){
 }
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 
+const T=GDTimer('wmatch',{mount:document.querySelector('.board'),onUp:()=>{if(!done)end(false,true);},what:'each game'});T.live(()=>!done);
 let S,deck=[],open=[],found=0,misses=0,done=false,lock=false,peekT=0,cols=3;
 
 function newGame(){
@@ -85,7 +88,7 @@ function newGame(){
   shuf(deck);open=[];found=0;misses=0;done=false;lock=false;
   $('mode').innerHTML=S.opp?'Match each word with its <b>opposite</b>':'Match the <b>same word</b>';
   K.hideBanner();$('btn').disabled=true;$('btn').textContent='FIND ALL THE PAIRS';
-  build();hud();
+  build();hud();T.start();
   if($('intro').hidden)peek();
 }
 function peek(){
@@ -129,8 +132,8 @@ $('cards').addEventListener('pointerdown',e=>{
     setTimeout(()=>{a.classList.remove('up','bad');b.classList.remove('up','bad');lock=false;},800);
   }
 });
-function end(won){
-  done=true;lock=false;
+function end(won,late){
+  done=true;lock=false;T.stop();
   if(won){
     const up=K.win();
     if(up){const s=settings(K.level);K.banner('LEVEL '+K.level+'!','You won 10 games. Now it\'s '+s.pairs+' pairs'+(s.opp&&K.level===6?', and you match opposites':'')+'.','up');}
@@ -138,7 +141,7 @@ function end(won){
     $('btn').textContent='NEXT GAME';
   }else{
     K.lose();document.querySelectorAll('.card').forEach(c=>c.classList.add('up'));
-    K.banner('OUT OF MISSES','Here\'s where everything was. Try another.','lost',2600);
+    K.banner(late?"TIME'S UP":'OUT OF MISSES','Here\'s where everything was. Try another.','lost',2600);
     $('btn').textContent='TRY AGAIN';
   }
   $('btn').disabled=false;

@@ -99,6 +99,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
         <li><b>Type</b><span>Use the keyboard at the bottom. The clue for the word you're on shows above it.</span></li>
         <li><b>Clues</b><span>Use the arrows to move between clues, or tap the clue to see them all.</span></li>
         <li><b>Help</b><span>Check marks wrong letters in red. Reveal fills in one square for you.</span></li>
+        <li><b>Time</b><span>You get 1 minute for each crossword. Tap the timer at the top to give yourself more time or turn it off.</span></li>
       </ul>
       <button class="next close" id="introGo" type="button">LET'S PLAY</button>
     </div>
@@ -111,6 +112,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
   </div>
 </div>
 
+<script src="../word-timer.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -368,6 +370,13 @@ function lvShow(){$('lv').innerHTML=lv+'<small style="font-size:.55em;color:var(
 
 let pAt=0,started=false,Z=null,user=[],bad=new Set(),rev=new Set(),cx=0,cy=0,dir='a',t0=0,done=false,cells=[];
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const T=GDTimer('cw',{mount:document.querySelector('.top'),pill:true,onUp:timeUp,what:'each crossword'});T.live(()=>!!Z&&!done);
+function timeUp(){
+  if(done||!Z)return;done=true;
+  for(let y=0;y<Z.h;y++)for(let x=0;x<Z.w;x++)if(Z.sol[y][x]&&user[y][x]!==Z.sol[y][x]){user[y][x]=Z.sol[y][x];rev.add(x+','+y);}
+  bad=new Set();$('bh').textContent="TIME'S UP";$('bp').textContent='Here are the answers. This one doesn\'t count, so try another.';$('banner').hidden=false;
+  $('kb').hidden=true;$('nextP').hidden=false;$('tools').style.visibility='hidden';tone(220,.18);tone(160,.28,.14,);render();
+}
 setInterval(()=>{if(Z&&!done&&!window.GD_PAUSED&&$('intro').hidden)$('time').textContent=fmt((performance.now()-t0)/1000);},500);
 
 function newPuzzle(){
@@ -375,7 +384,7 @@ function newPuzzle(){
   const f=Z.words.find(o=>o.d==='a')||Z.words[0];cx=f.x;cy=f.y;dir=f.d;
   t0=performance.now();lvShow();$('time').textContent='0:00';
   $('banner').hidden=true;$('kb').hidden=false;$('nextP').hidden=true;$('tools').style.visibility='';
-  buildGrid();layout();render();
+  buildGrid();layout();render();T.start();
 }
 const wordAt=(x,y,d)=>Z.words.find(o=>o.d===d&&(d==='a'?(o.y===y&&x>=o.x&&x<o.x+o.w.length):(o.x===x&&y>=o.y&&y<o.y+o.w.length)));
 const cellsOf=o=>Array.from({length:o.w.length},(_,i)=>o.d==='a'?[o.x+i,o.y]:[o.x,o.y+i]);
@@ -451,7 +460,7 @@ function checkDone(){
   for(let y=0;y<Z.h;y++)for(let x=0;x<Z.w;x++){if(!Z.sol[y][x])continue;if(!user[y][x])full=false;else if(user[y][x]!==Z.sol[y][x])right=false;}
   if(!full)return;
   if(right){
-    done=true;solved++;dn++;const up=dn>=10;if(up){lv++;dn=0;}store.set('cw-solved',solved);store.set('cw-level',lv);store.set('cw-done',dn);lvShow();
+    done=true;T.stop();solved++;dn++;const up=dn>=10;if(up){lv++;dn=0;}store.set('cw-solved',solved);store.set('cw-level',lv);store.set('cw-done',dn);lvShow();
     const secs=(performance.now()-t0)/1000;
     $('bh').textContent=up?'LEVEL '+lv+'!':'SOLVED!';$('bp').textContent=up?'You solved 10 crosswords. More words from here.':'Finished in '+fmt(secs)+(rev.size?' with '+rev.size+' revealed':'')+'. '+(10-dn)+' more to reach level '+(lv+1)+'.';$('banner').hidden=false;
     $('kb').hidden=true;$('nextP').hidden=false;$('tools').style.visibility='hidden';
@@ -524,7 +533,7 @@ window.GD_SAVE={
   load(d){
     lv=d.lv;if(d.dn!=null)dn=d.dn;Z=d.Z;user=d.user;bad=new Set(d.bad);rev=new Set(d.rev);cx=d.cx;cy=d.cy;dir=d.dir;done=false;started=true;
     t0=performance.now()-d.elapsed*1000;$('intro').hidden=true;lvShow();$('banner').hidden=true;$('kb').hidden=false;$('nextP').hidden=true;$('tools').style.visibility='';
-    buildGrid();layout();render();
+    buildGrid();layout();render();T.start();
   }
 };
 })();

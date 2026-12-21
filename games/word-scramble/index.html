@@ -49,7 +49,6 @@
     <div class="play">
       <button type="button" class="subj" id="subjBtn" aria-label="Change subject">Subject: <b id="subjName">–</b> ▾</button>
       <p class="cat" id="cat"></p>
-      <div class="clock" id="clock" hidden><i id="bar"></i></div>
       <div class="row" id="slots" aria-label="Your answer"></div>
       <div class="row" id="tiles" aria-label="Scrambled letters"></div>
       <div class="tools">
@@ -64,9 +63,10 @@
       <p class="goal">Unscramble the mixed-up letters to make a word. Pick a subject, like animals, food, Christmas or football, or make up your own. Unscramble every word in the game to win it.</p>
       <ul>
         <li><b>Spell</b><span>Tap the letters in order. Tap a letter in your answer to send it back. A keyboard works too.</span></li>
-        <li><b>Wrong</b><span>You can guess wrong 7 times in a game. The 8th wrong guess, or running out of time, starts the game over at the same level.</span></li>
+        <li><b>Wrong</b><span>You can guess wrong 7 times in a game. The 8th wrong guess starts the game over at the same level.</span></li>
+        <li><b>Time</b><span>You get 1 minute for each game. Tap the timer to change it or turn it off. If time runs out, the game starts over.</span></li>
         <li><b>Help</b><span>HINT puts the next right letter in place. SHUFFLE mixes the letters again.</span></li>
-        <li><b>Levels</b><span>Level 1 is 3 short words and no clock. Win 10 games to reach the next level. Words get longer, games get more words, a clock starts and gets faster, and you get fewer hints. It never stops getting harder.</span></li>
+        <li><b>Levels</b><span>Level 1 is 3 short words and no clock. Win 10 games to reach the next level. Words get longer, games get more words, and you get fewer hints. It never stops getting harder.</span></li>
         <li><b>Subject</b><span>Tap SUBJECT any time to pick another one or make your own with your own words. "Surprise me" picks a new one each game.</span></li>
         <li><b>Saved</b><span>Your level is saved on this device.</span></li>
       </ul>
@@ -79,6 +79,7 @@
 
 <script src="../puzzle-kit.js"></script>
 <script src="../word-subjects.js"></script>
+<script src="../word-timer.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -110,7 +111,7 @@ function newGame(){
   const off=w=>w.length<S.lo?S.lo-w.length:w.length>S.hi?w.length-S.hi:0;
   list=shuf(WORDS.slice()).sort((a,b)=>off(a)-off(b)).slice(0,S.count).map(w=>({w,c:SUBJ}));
   shuf(list);
-  wi=0;hintsLeft=S.hints;wrongLeft=WRONG;phase='play';
+  wi=0;hintsLeft=S.hints;wrongLeft=WRONG;phase='play';T.start();
   K.hideBanner();$('btn').disabled=true;$('btn').textContent='UNSCRAMBLE THE WORD';
   startWord();
 }
@@ -121,19 +122,10 @@ function startWord(){
   letters=s.map((ch,i)=>({ch,i,used:false}));
   ans=new Array(cur.w.length).fill(null);
   $('cat').textContent=cur.w.length+' letters';
-  left=S.secs;$('clock').hidden=!S.secs;$('clock').classList.remove('low');
   draw();hud();
-  cancelAnimationFrame(raf);if(S.secs){last=performance.now();raf=requestAnimationFrame(loop);}
 }
-function loop(t){
-  const dt=(t-last)/1000;last=t;
-  if(phase!=='play')return;
-  if(!window.GD_PAUSED&&$('intro').hidden)left-=dt;
-  $('bar').style.transform='scaleX('+Math.max(0,left/S.secs)+')';
-  $('clock').classList.toggle('low',left<S.secs*.25);
-  if(left<=0)return end(false,'TIME\'S UP','The word was '+cur.w+'. Starting a new game…');
-  raf=requestAnimationFrame(loop);
-}
+function timeUp(){if(phase==='play'||phase==='wait')end(false,"TIME'S UP",'The word was '+cur.w+'. Starting a new game…');}
+const T=GDTimer('wscr',{mount:document.querySelector('.board'),onUp:timeUp,what:'each game'});T.live(()=>phase==='play'||phase==='wait');
 function size(){
   const n=cur.w.length,W=Math.min($('stage').clientWidth,520),g=n>8?5:7;
   const s=Math.max(26,Math.min(58,(W-g*(n-1))/n));
@@ -159,7 +151,7 @@ function check(){
   const ok=guess===cur.w||WORDS.some(w=>w===guess&&sig(w)===sig(cur.w));
   if(ok){
     document.querySelectorAll('.slot').forEach(s=>s.classList.add('good'));K.tone(660,.1);K.tone(880,.14,.08);
-    phase='wait';cancelAnimationFrame(raf);
+    phase='wait';
     setTimeout(()=>{wi++;if(wi>=list.length)end(true);else{phase='play';hud();startWord();}},650);
   }else{
     K.tone(190,.14);const r=$('slots');r.classList.remove('shake');void r.offsetWidth;r.classList.add('shake');
@@ -180,10 +172,10 @@ function hint(){
   draw();hud();if(!ans.includes(null))check();
 }
 function end(won,title,text){
-  phase='over';cancelAnimationFrame(raf);
+  phase='over';T.stop();
   if(won){
     const up=K.win();
-    if(up){const s=settings(K.level);K.banner('LEVEL '+K.level+'!','You won 10 games. Words are now '+s.lo+(s.hi>s.lo?'-'+s.hi:'')+' letters'+(s.secs?', with a '+s.secs+'-second clock.':'.'),'up');}
+    if(up){const s=settings(K.level);K.banner('LEVEL '+K.level+'!','You won 10 games. Words are now '+s.lo+(s.hi>s.lo?'-'+s.hi:'')+' letters'+'.','up');}
     else K.banner('UNSCRAMBLED!',(K.PER-K.done)+' more to reach level '+(K.level+1)+'.');
     $('btn').textContent='NEXT GAME';
   }else{

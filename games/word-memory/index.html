@@ -46,6 +46,7 @@
       <ul>
         <li><b>Study</b><span>The words show for a few seconds. Tap I'VE GOT IT if you're ready sooner.</span></li>
         <li><b>Recall</b><span>Tap every word you saw. Tapping a word that wasn't on the list uses up a miss.</span></li>
+        <li><b>Time</b><span>After studying, you get 1 minute to tap the words. Tap the timer to change it or turn it off.</span></li>
         <li><b>Levels</b><span>Level 1 is 3 words with lots of time. Win 10 games to reach the next level. Each level adds words, adds look-alike choices, gives you less time and fewer misses. It never stops getting harder.</span></li>
         <li><b>Saved</b><span>Your level is saved on this device.</span></li>
       </ul>
@@ -56,6 +57,7 @@
 </div>
 
 <script src="../puzzle-kit.js"></script>
+<script src="../word-timer.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -90,6 +92,7 @@ function settings(L){
 }
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 
+const T=GDTimer('wmem',{mount:document.querySelector('.board'),onUp:()=>{if(phase==='recall')end(false,true);},what:'tapping the words after you study them'});T.live(()=>phase==='recall');
 let S,target=[],choices=[],got=new Set(),missesLeft=0,phase='ready',left=0,raf=0,last=0;
 
 function newRound(){
@@ -103,7 +106,7 @@ function newRound(){
   if(rest.length<S.extra)rest=rest.concat(shuf(CATS.flatMap(c=>BANK[c]).filter(w=>!target.includes(w)&&!rest.includes(w))));
   choices=shuf(target.concat(rest.slice(0,S.extra)));
   got=new Set();missesLeft=S.misses;phase='ready';
-  K.hideBanner();hud();
+  K.hideBanner();hud();T.reset();
   $('play').innerHTML='<p class="say">Remember <b>'+S.words+' words</b>.<br>You\'ll have <b>'+Math.round(S.secs)+' seconds</b> to study them.</p>';
   $('btn').disabled=false;$('btn').textContent="I'M READY";
 }
@@ -124,7 +127,7 @@ function loop(t){
   raf=requestAnimationFrame(loop);
 }
 function recall(){
-  phase='recall';cancelAnimationFrame(raf);hud();
+  phase='recall';cancelAnimationFrame(raf);hud();T.start();
   $('play').innerHTML='<p class="say">Tap the words you saw</p><div class="pick" id="pick">'+choices.map(w=>'<button type="button" data-w="'+w+'">'+w+'</button>').join('')+'</div>';
   $('btn').disabled=true;$('btn').textContent='FIND ALL '+S.words+' WORDS';
 }
@@ -134,8 +137,8 @@ $('play').addEventListener('click',e=>{
   if(target.includes(w)){got.add(w);bt.classList.add('hit');K.tone(620+got.size*40,.1);hud();if(got.size===target.length)end(true);}
   else{bt.classList.add('miss');missesLeft--;K.tone(200,.12);hud();if(missesLeft<0){missesLeft=0;hud();end(false);}}
 });
-function end(won){
-  phase='over';
+function end(won,late){
+  phase='over';T.stop();
   document.querySelectorAll('.pick button').forEach(b=>{if(!b.disabled&&target.includes(b.dataset.w))b.classList.add('missed');b.disabled=true;});
   if(won){
     const up=K.win();
@@ -143,7 +146,7 @@ function end(won){
     else K.banner('GOT THEM ALL!',(K.PER-K.done)+' more to reach level '+(K.level+1)+'.','',2200);
     $('btn').textContent='NEXT GAME';
   }else{
-    K.lose();K.banner('TOO MANY MISSES','The words you didn\'t get are outlined in gold. Try another.','lost',2600);
+    K.lose();K.banner(late?"TIME'S UP":'TOO MANY MISSES','The words you didn\'t get are outlined in gold. Try another.','lost',2600);
     $('btn').textContent='TRY AGAIN';
   }
   $('btn').disabled=false;
