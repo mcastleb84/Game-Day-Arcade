@@ -59,7 +59,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .intro li{display:grid;grid-template-columns:5.2em 1fr;gap:8px;font-size:15px;line-height:1.25;color:var(--muted);font-weight:500}
 .intro li b{font-weight:700;color:var(--chalk);letter-spacing:.06em;text-transform:uppercase;font-size:13px;padding-top:1px}
 .intro .best{margin:0;font-size:15px;color:var(--muted)}
-.intro button{margin-top:auto}
+.intro button{margin-top:auto;flex:0 0 auto;min-height:52px;max-height:64px}
 .controls{display:flex;gap:8px}
 button{font-family:var(--display);font-size:20px;letter-spacing:.05em;padding:14px 10px;border-radius:6px;border:0;background:var(--gold);color:#1b1405;cursor:pointer;touch-action:manipulation;flex:1}
 button:disabled{background:var(--panel);color:var(--muted);border:1px solid var(--line);cursor:default}
@@ -101,7 +101,7 @@ button:focus-visible{outline:3px solid var(--def);outline-offset:2px}
   </div>
 </div>
 
-<script src="../real-visuals.js?v=3"></script>
+<script src="../real-visuals.js?v=5"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -151,7 +151,6 @@ function aww(big){
   const f2=a.createBiquadFilter();f2.type='bandpass';f2.frequency.value=1150;f2.Q.value=5;
   const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(big?.9:.65,t+.18);g.gain.exponentialRampToValueAtTime(.0001,t+len);
   f1.connect(g);f2.connect(g);g.connect(a.destination);
-  GDReal.texture(ctx,"material-0",0,0,W,H,Math.max(64,S*5),.85,"overlay");
   for(let i=0;i<14;i++){ // a crowd of voices, each a little different
     const o=a.createOscillator(),base=150+Math.random()*170,d=t+Math.random()*.12;
     o.type='sawtooth';o.frequency.setValueAtTime(base*1.12,d);o.frequency.exponentialRampToValueAtTime(base*.72,d+len);
@@ -417,6 +416,7 @@ addEventListener('resize',resize);
 function circle(x,y,r){ctx.beginPath();ctx.arc(x,y,Math.max(.5,r),0,Math.PI*2);}
 function drawPitch(){
   {const turf=ctx.createLinearGradient(0,0,W,H);turf.addColorStop(0,'#2f9852');turf.addColorStop(.5,'#236b3f');turf.addColorStop(1,'#174a37');ctx.fillStyle=turf;ctx.fillRect(0,0,W,H);}
+  GDReal.texture(ctx,"material-0",0,0,W,H,Math.max(64,S*5),.85,"overlay");
   for(let i=0;i<14;i++){if(i%2)continue;ctx.fillStyle='rgba(151,236,148,.09)';ctx.fillRect(X(0),Y(GL+i*2),FW*S,2*S);}
   ctx.strokeStyle='rgba(243,239,228,.8)';ctx.lineWidth=Math.max(1.5,S*.1);
   ctx.strokeRect(X(0),Y(GL),FW*S,(FL-GL)*S+20);
@@ -443,12 +443,15 @@ const KITS={
 function rrect(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);}
 // A player standing on (x,y): cleats, socks, shorts, numbered shirt, arms, head and hair. Legs and arms swing while running.
 function figure(p,kit,active,keeper){
-  const u=S*1.3,px=X(p.x),py=Y(p.y),moving=Math.hypot(p.vx||0,p.vy||0)>.3,sw=moving?Math.sin(p.ph||0):0;
+  const u=S*1.3,px=X(p.x),py=Y(p.y),moving=Math.hypot(p.vx||0,p.vy||0)>.3,sw=moving?Math.sin(performance.now()/100+p.num):0;
   const skin=SKIN[p.num%SKIN.length],hair=HAIR[p.num%HAIR.length];
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(px+u*.08,py,u*.55,u*.2,0,0,Math.PI*2);ctx.fill();
   if(active){ctx.strokeStyle='#f2b33d';ctx.lineWidth=Math.max(2,u*.1);ctx.beginPath();ctx.ellipse(px,py,u*.72,u*.28,0,0,Math.PI*2);ctx.stroke();}
-  const si=keeper?3:kit===KITS.me?(moving&&sw<0?1:0):2;
-  if(GDReal.athlete(ctx,'soccer-'+si,px,py,2.22*u,keeper?1.12:1)){
+  if(moving&&Math.abs(p.vy||0)>.15)p.away=p.vy<0;
+  const away=!keeper&&(p.away??(kit===KITS.me)),step=moving&&sw<0?1:0;
+  const si=keeper?3:kit===KITS.me?step:away?2+step:2;
+  const sprite='soccer-'+(away?'back-':'')+si;
+  if(GDReal.athlete(ctx,sprite,px,py,2.22*u,keeper?1.12:1)){
     ctx.font='800 '+Math.max(8,u*.36)+'px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=Math.max(1,u*.06);ctx.strokeStyle='#111';ctx.strokeText(p.num,px,py-u*1.42);ctx.fillStyle='#fff';ctx.fillText(p.num,px,py-u*1.42);return;
   }
   // legs

@@ -275,7 +275,7 @@ function drawPersonUpper(pp,X,Y,u,turn,f,talking){
 // Arms on the table, both hands holding the fan of cards; one hand reaches out when playing.
 function drawArms(pp,X,Y,u,home,reach,n,fanAngle){
   const sleeve=pp.shirt,skin=pp.skin,long=pp.long;
-  const sh=[{x:X-1.6*u,y:Y+1.85*u},{x:X+1.6*u,y:Y+1.85*u}];
+  const sh=[{x:X-1.46*u,y:Y+1.50*u},{x:X+1.46*u,y:Y+1.50*u}];
   const hands=[{x:home.x-.55*u,y:home.y},{x:home.x+.55*u,y:home.y}];
   if(reach){const k=reach.side,a=reach.a;hands[k]={x:lerp(hands[k].x,reach.x,a*.62),y:lerp(hands[k].y,reach.y,a*.62)};}
   // fan of card backs between the hands
@@ -286,15 +286,17 @@ function drawArms(pp,X,Y,u,home,reach,n,fanAngle){
     ctx.restore();}
   for(let k=0;k<2;k++){
     const s=sh[k],h=hands[k],el={x:lerp(s.x,h.x,.3)+(k?.25:-.25)*u,y:Math.max(s.y+.6*u,h.y+.3*u)};
-    const limb=(a,b,w1,w2,col)=>{const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(a.x+nx*w1,a.y+ny*w1);ctx.lineTo(b.x+nx*w2,b.y+ny*w2);ctx.lineTo(b.x-nx*w2,b.y-ny*w2);ctx.lineTo(a.x-nx*w1,a.y-ny*w1);ctx.closePath();ctx.fill();ctx.beginPath();ctx.arc(a.x,a.y,w1,0,7);ctx.arc(b.x,b.y,w2,0,7);ctx.fill();};
-    limb(s,el,.36*u,.3*u,shade(sleeve,-.12));
-    const cuff={x:lerp(el.x,h.x,long?.75:.15),y:lerp(el.y,h.y,long?.75:.15)};
-    limb(el,cuff,.3*u,.26*u,shade(sleeve,-.2));
-    limb(cuff,h,.24*u,.2*u,shade(skin,-.08));
-    // hand
-    ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(h.x,h.y,.26*u,.21*u,k?-.4:.4,0,7);ctx.fill();
-    ctx.strokeStyle=shade(skin,-.35);ctx.lineWidth=.025*u;for(let j=0;j<3;j++){ctx.beginPath();ctx.moveTo(h.x-.12*u+j*.1*u,h.y-.14*u);ctx.lineTo(h.x-.12*u+j*.1*u,h.y-.02*u);ctx.stroke();}
-    ctx.fillStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.ellipse(h.x-.06*u,h.y-.07*u,.1*u,.05*u,0,0,7);ctx.fill();
+    const limb=(a,b,w1,w2,col)=>{
+      const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+      const grad=ctx.createLinearGradient(mx+nx*w1,my+ny*w1,mx-nx*w1,my-ny*w1);grad.addColorStop(0,shade(col,-.40));grad.addColorStop(.32,col);grad.addColorStop(.65,shade(col,.15));grad.addColorStop(1,shade(col,-.25));
+      ctx.fillStyle=grad;ctx.beginPath();ctx.moveTo(a.x+nx*w1,a.y+ny*w1);ctx.quadraticCurveTo(mx+nx*w1,my+ny*w1,b.x+nx*w2,b.y+ny*w2);ctx.quadraticCurveTo(b.x+dx/L*w2*.55,b.y+dy/L*w2*.55,b.x-nx*w2,b.y-ny*w2);ctx.quadraticCurveTo(mx-nx*w1,my-ny*w1,a.x-nx*w1,a.y-ny*w1);ctx.quadraticCurveTo(a.x-dx/L*w1*.45,a.y-dy/L*w1*.45,a.x+nx*w1,a.y+ny*w1);ctx.fill();
+    };
+    limb(s,el,.47*u,.33*u,sleeve);
+    const cuff={x:lerp(el.x,h.x,long?.62:.12),y:lerp(el.y,h.y,long?.62:.12)};
+    limb(el,cuff,.35*u,.27*u,sleeve);
+    if(!GDReal.arm(ctx,skin,cuff,h,u,k===0)){
+      limb(cuff,h,.26*u,.19*u,skin);ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(h.x,h.y,.26*u,.21*u,k?-.4:.4,0,7);ctx.fill();
+    }
   }
 }
 

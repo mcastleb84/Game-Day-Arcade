@@ -122,7 +122,7 @@ button.mini{font-family:var(--body);font-size:14px;font-weight:600;letter-spacin
   </div>
 </div>
 
-<script src="../real-visuals.js?v=3"></script>
+<script src="../real-visuals.js?v=5"></script>
 <script>
 (()=>{
 const FW=53.3, MID=FW/2, MARGIN=2;
@@ -565,7 +565,8 @@ function drawPlayer(p,ring){
   // shadow + target ring
   {const sg=ctx.createRadialGradient(.45*k,.1*k,0,.45*k,.1*k,1.8*k);sg.addColorStop(0,'rgba(0,0,0,.5)');sg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=sg;ctx.save();ctx.scale(1,.38);ctx.beginPath();ctx.arc(.45*k,.26*k,1.8*k,0,7);ctx.fill();ctx.restore();}
   if(ring){const pulse=reduce?1:1+.12*Math.sin(performance.now()/180);ctx.strokeStyle=C.gold;ctx.shadowColor=C.gold;ctx.shadowBlur=k*.9;ctx.lineWidth=Math.max(2,k*.24);ctx.beginPath();ctx.ellipse(0,0,1.9*k*pulse,.75*k*pulse,0,0,7);ctx.stroke();ctx.shadowBlur=0;}
-  if(!pose&&GDReal.athlete(ctx,'football-'+((p.team==='d'?2:0)+(p.mv&&run<0?1:0)),0,0,5.25*k,bw)){
+  const away=p.away??(p.team==='o');
+  if(!pose&&GDReal.athlete(ctx,'football-'+(away?'back-':'')+((p.team==='d'?2:0)+(p.mv&&run<0?1:0)),0,0,5.25*k,bw)){
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='800 '+Math.max(9,k*.85)+'px Arial';
     ctx.lineWidth=Math.max(1,k*.13);ctx.strokeStyle='#0a1420';ctx.strokeText(p.num,0,-3.65*k);ctx.fillStyle='#fff';ctx.fillText(p.num,0,-3.65*k);
     ctx.restore();return;
@@ -730,7 +731,7 @@ function frame(now){
   if(window.GD_PAUSED){draw();requestAnimationFrame(frame);return;}
   if(G.phase==='live'||G.phase==='air'||G.phase==='run')update(dt*GAME_SPEED);
   if(G.phase==='celebrate'){G.celeb.t+=dt;if(G.celeb.t>=3.2)finishTD();}
-  for(const p of Object.values(P)){const d=p.lx===undefined?0:Math.hypot(p.x-p.lx,p.y-p.ly);p.ph=(p.ph||0)+d*2.4;p.mv=dt>0&&d/dt>.8;p.lx=p.x;p.ly=p.y;}
+  for(const p of Object.values(P)){const d=p.lx===undefined?0:Math.hypot(p.x-p.lx,p.y-p.ly);if(p.ly!==undefined&&Math.abs(p.y-p.ly)>.012)p.away=p.y>p.ly;p.ph=(p.ph||0)+d*2.4;p.mv=dt>0&&d/dt>.8;p.lx=p.x;p.ly=p.y;}
   if(G.phase==='pre'&&$('banner').hidden&&$('intro').hidden){G.clock-=dt;if(G.clock<=0)delay();}
   clockHud();
   const view=H/s;let want=G.ballOn-view*.22;

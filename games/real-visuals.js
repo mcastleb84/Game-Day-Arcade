@@ -27,11 +27,28 @@
     g.putImageData(data,0,0);if(jerseys.size>32)jerseys.clear();jerseys.set(key,c);return c;
   }
   function athlete(ctx,name,x,y,height,wide=1,color){const im=image(name);if(!ready(im))return false;const w=height*im.naturalWidth/im.naturalHeight*wide;const sprite=color?jersey(im,name,color):im;ctx.drawImage(sprite,x-w/2,y-height,w,height);return true;}
-  const chars=['Rose','Mike','Ray','Keisha','Tony','Gloria','Dre','Linda','Earl'];
+  const chars=['Rose','Mike','Ray','Keisha','Tony','Gloria','Dre','Linda','Earl','Tanya','Marcus','Jess','Luis','Nia','Big Ron','Mr. Grant'];
   function person(ctx,pp,x,y,u,turn,talking,clock){const idx=chars.indexOf(pp.name);if(idx<0)return false;const im=image('person-'+idx);if(!ready(im))return false;
     const h=4.2*u,w=h*im.naturalWidth/im.naturalHeight,bob=talking?Math.sin(clock*.009)*u*.04:0;
     ctx.save();ctx.translate(x+turn*u*.1,y+bob);ctx.drawImage(im,-w/2,-1.35*u,w,h);ctx.restore();return true;}
-  function scene(subject,level){const sets={Animals:'material-7',Nature:'material-7',Garden:'scene-2',Birds:'material-7',Bugs:'scene-2',Dinosaurs:'material-7',Fruit:'scene-2',Ocean:'scene-0',Weather:'material-6',Travel:'scene-3',Countries:'scene-3',Vehicles:'material-8',Cars:'material-8',Jobs:'material-8',Food:'scene-1',Kitchen:'scene-1','At Home':'scene-1',School:'scene-3',Sports:'material-1',Football:'material-1',Space:'material-8'};
-    return sets[subject]||['material-6','material-7','material-8','scene-0','scene-1','scene-2','scene-3'][(Math.max(1,level)-1)%7];}
-  window.GDReal={url,image,ready,photo,texture,athlete,person,scene};
+  function arm(ctx,skin,start,end,u,flip=false){
+    const n=parseInt(skin.slice(1),16),lum=.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255);
+    const i=lum>185?0:lum>135?1:lum>86?2:3,im=image('arm-'+i);if(!ready(im))return false;
+    const dx=end.x-start.x,dy=end.y-start.y,len=Math.hypot(dx,dy);if(len<.05)return false;
+    const h=len+.34*u,w=Math.max(.47*u,Math.min(.65*u,h*im.naturalWidth/im.naturalHeight));
+    ctx.save();ctx.translate(start.x,start.y);ctx.rotate(Math.atan2(dy,dx)-Math.PI/2);if(flip)ctx.scale(-1,1);
+    ctx.drawImage(im,-w/2,-.06*u,w,h);ctx.restore();return true;
+  }
+  function scene(subject,level){
+    const sets={Animals:'subject-0',Birds:'subject-1',Bugs:'subject-2',Cars:'subject-3',Vehicles:'subject-3',Football:'subject-4',Basketball:'subject-5',Baseball:'subject-6',Soccer:'subject-7','Card Games':'subject-8',Sports:'subject-4',Space:'theme-0',Dinosaurs:'theme-1',Christmas:'theme-2',Ocean:'theme-3',Nature:'material-7',Garden:'scene-2',Fruit:'scene-2',Weather:'material-6',Travel:'scene-3',Countries:'scene-3',Food:'scene-1',Kitchen:'scene-4','At Home':'scene-7',School:'scene-7'};
+    // An accurate original illustrated scene is preferable to an unrelated photograph.
+    return sets[subject]||null;
+  }
+  window.GDReal={url,image,ready,photo,texture,athlete,person,arm,scene};
+  const game=document.documentElement.dataset.remaster;
+  if(game==='soccer'||game==='last-bowl'||game==='long-bomb'){
+    const sport=game==='soccer'?'soccer':'football';for(let i=0;i<4;i++){image(sport+'-'+i);image(sport+'-back-'+i);}image('material-0');
+  }
+  if(game==='spades'||game==='bid-whist'){for(let i=0;i<4;i++)image('arm-'+i);}
+
 })();

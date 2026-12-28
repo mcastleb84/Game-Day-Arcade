@@ -49,17 +49,39 @@ const REAL_SCENES=[
   [[100,35,78,28],[120,340,91,58],[530,149,43,85],[450,344,55,52],[293,405,41,43],[541,449,58,39],[120,449,57,18],[392,464,45,17,1],[194,512,34,18],[459,526,29,19],[85,547,39,20]],
   [[548,77,39,45,1],[64,239,45,40],[140,386,36,35],[212,363,26,32],[279,343,26,32],[346,374,30,28],[205,514,70,25],[302,405,17,16],[485,422,52,21],[585,557,32,34]],
   [[150,87,42,19],[350,96,27,26],[43,32,26,24],[279,195,43,35],[111,230,47,30],[137,348,38,41],[244,372,34,36],[323,379,25,26],[399,344,27,40],[487,275,43,56],[477,472,42,47]],
-  [[390,97,64,67],[168,143,59,18],[330,230,23,19],[588,196,22,44],[72,366,31,17],[233,335,56,21,1],[366,451,60,48],[102,447,29,35],[231,481,35,36],[194,531,37,37],[76,555,32,30,1]]
+  [[390,97,64,67],[168,143,59,18],[330,230,23,19],[588,196,22,44],[72,366,31,17],[233,335,56,21,1],[366,451,60,48],[102,447,29,35],[231,481,35,36],[194,531,37,37],[76,555,32,30,1]],
+  [[36,135,22,125],[278,222,37,34],[502,145,24,29],[564,354,24,43],[78,324,42,28],[221,382,37,22],[263,329,24,40],[446,362,53,14,1]],
+  [[136,167,83,54],[78,281,23,38],[468,214,40,35],[571,247,38,56],[494,321,16,40],[158,342,32,22,1],[589,397,30,19],[360,95,32,33]],
+  [[123,240,31,48],[252,197,58,37],[158,299,19,19],[206,294,17,19],[249,294,17,19],[296,295,18,19],[573,286,28,42],[453,47,25,49]],
+  [[112,76,38,32],[57,240,36,20],[140,265,54,19],[249,225,23,27],[483,265,24,24],[580,165,39,48],[377,35,30,30],[144,192,49,16]]
 ];
-let lastReal=-1;
+// Free foreground spaces on the four tabletop pictures, in 400-unit coordinates.
+const PROP_SLOTS=[[],[],[],[],[[77,329,64],[193,304,58],[310,319,63],[204,369,50]],[[78,312,60],[185,281,53],[309,330,67],[178,365,49]],[[75,303,57],[180,270,55],[307,305,64],[193,363,51]],[[74,309,61],[184,271,55],[305,320,65],[193,363,51]]];
+let realBag=[];
 for(let i=0;i<REAL_SCENES.length;i++)GDReal.image('scene-'+i);
+for(let i=0;i<9;i++)GDReal.image('prop-'+i);
 function makeRealPair(){
- const choices=REAL_SCENES.map((_,i)=>i).filter(i=>i!==lastReal),id=pick(choices);lastReal=id;
- const diffs=shuffle(REAL_SCENES[id].slice()).slice(0,settings(K.level).diffs).map(([x,y,rx,ry,tone])=>({
-  x:x*400/627,y:y*400/627,rx:rx*400/627,ry:ry*400/627,r:Math.max(19,Math.max(rx,ry)*400/627),
-  angle:pick([85,135,180,230,275]),tone:!!tone,second:Math.random()<.5,found:false
- }));
+ if(!realBag.length){const old=shuffle([0,1,2,3]),fresh=shuffle([4,5,6,7]);realBag=old.flatMap((v,i)=>[v,fresh[i]]);}
+ const id=realBag.pop(),count=settings(K.level).diffs;
+ const spots=shuffle(PROP_SLOTS[id].slice()).slice(0,Math.min(4,count-1)),props=shuffle(Array.from({length:9},(_,i)=>i));
+ const diffs=spots.map(([x,y,z],i)=>{
+   const kind=i===0?'gone':i===1?'swap':i===2?'size':'swap';
+   let a={id:props.pop(),z},b=kind==='gone'?null:kind==='size'?{id:a.id,z:z*.62}:{id:props.pop(),z};
+   if(Math.random()<.5)[a,b]=[b,a];
+   return {x,y,r:Math.max(20,z*.52),z,a,b,kind,found:false};
+ });
+ diffs.push(...shuffle(REAL_SCENES[id].slice()).slice(0,count-diffs.length).map(([x,y,rx,ry,tone])=>({
+  x:x*400/627,y:y*400/627,rx:rx*400/627,ry:ry*400/627,r:Math.max(17,Math.max(rx,ry)*400/627),
+  angle:pick([85,135,180,230,275]),tone:!!tone,second:Math.random()<.5,kind:'color',found:false
+ })));
  P={type:'real',H:400,scene:id,diffs};
+}
+function realObjects(second){
+ return P.diffs.filter(d=>['gone','swap','size'].includes(d.kind)).map(d=>{
+   const item=second?d.b:d.a;if(!item)return '';
+   const z=item.z,base=d.y+d.z/2,x=d.x,y=base-z;
+   return '<ellipse cx="'+x+'" cy="'+(base-1)+'" rx="'+(z*.35)+'" ry="'+(z*.075)+'" fill="#23170f" opacity=".27"/><image href="'+GDReal.url('prop-'+item.id)+'" x="'+(x-z/2)+'" y="'+y+'" width="'+z+'" height="'+z+'" preserveAspectRatio="xMidYMax meet"/>';
+ }).join('');
 }
 // Recolor the object pixels rather than painting a colored circle over a photo.
 // A soft color-selective region keeps the original lighting, highlights and shape.
@@ -77,7 +99,7 @@ function realSvg(second){
  const im=GDReal.image('scene-'+P.scene),url=GDReal.url('scene-'+P.scene),pair=P;
  if(!GDReal.ready(im)){
    if(!waitingPhotos.has(pair)){waitingPhotos.add(pair);im.addEventListener('load',()=>{if(P===pair)show();},{once:true});}
-   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><image href="'+url+'" width="400" height="400"/></svg>';
+   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><image href="'+url+'" width="400" height="400"/>'+realObjects(second)+'</svg>';
  }
  let saved=photoPairs.get(P);
  if(!saved){
@@ -87,7 +109,7 @@ function realSvg(second){
    saved=[false,true].map(side=>{
      const frame=g.createImageData(w,h),out=frame.data;out.set(src);
      for(const d of P.diffs){
-       if(d.second!==side)continue;
+       if((d.kind&&d.kind!=='color')||d.second!==side)continue;
        const x=d.x*w/400,y=d.y*h/400,rx=d.rx*w/400*1.55,ry=d.ry*h/400*1.55;
        // Sample a small patch at the center to infer the object's original color.
        let sumX=0,sumY=0,weight=0,sSum=0,vSum=0,n=0;
@@ -115,7 +137,7 @@ function realSvg(second){
    });
    photoPairs.set(P,saved);
  }
- return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" aria-hidden="true"><image href="'+saved[second?1:0]+'" width="400" height="400"/></svg>';
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" aria-hidden="true"><image href="'+saved[second?1:0]+'" width="400" height="400"/>'+realObjects(second)+'</svg>';
 }
 function makePair(photo){
  if(!photo){makeRealPair();return;}
