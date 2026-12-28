@@ -140,7 +140,9 @@
   window.GDScene={
     subjects:SUBJECTS,
     build,
-    render(el,subject,level){const b=build(subject,level);el.innerHTML=b.svg;return b;},
+    render(el,subject,level){const b=build(subject,level);if(window.GDReal){
+        const name=GDReal.scene(subject,level);el.innerHTML='';el.style.backgroundImage='url("'+GDReal.url(name)+'")';el.style.backgroundSize='cover';el.style.backgroundPosition='center';
+      }else el.innerHTML=b.svg;return b;},
     // full-screen background behind a dark game, dimmed so the puzzle stays easy to read
     mount(subject,level,opt){
       opt=opt||{};
@@ -157,3 +159,4 @@
     }
   };
 })();
+

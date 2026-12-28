@@ -86,7 +86,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media(max-width:420px){#sb .tm{padding:5px 9px}#sb .tm b{font-size:21px}#sb .mid{min-width:78px}}
 @media(prefers-reduced-motion:reduce){#banner{transition:none}}
 </style>
-<link rel="stylesheet" href="../../remaster.css?v=2">
+<link rel="stylesheet" href="../../remaster.css?v=3">
 </head>
 <body>
 <div id="stage"></div>
@@ -160,6 +160,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   </div>
 </div>
 
+<script src="../real-visuals.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script>
 (()=>{
@@ -226,6 +227,8 @@ const fair=p=>p.z<0.4&&Math.abs(p.x)<=-p.z+0.4;
 const grassTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#438f31';g.fillRect(0,0,w,h);g.fillStyle='#5daf41';g.fillRect(0,0,w/2,h);speckle(g,w,h,3500,['#3e7a2a','#6aae47','#477f30','#77b852'],2)},[52,52]);
 const grass=new THREE.Mesh(new THREE.PlaneGeometry(320,320),new THREE.MeshStandardMaterial({map:grassTex,roughness:0.95}));
 grass.rotation.x=-Math.PI/2;grass.receiveShadow=true;scene.add(grass);
+new THREE.TextureLoader().load(GDReal.url('material-0'),tex=>{tex.encoding=THREE.sRGBEncoding;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(52,52);tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());grass.material.map=tex;grass.material.needsUpdate=true;},undefined,()=>{});
+
 
 const dirtTex=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#b98355';g.fillRect(0,0,w,h);speckle(g,w,h,1800,['#9c6a42','#c99367','#a8744b','#d4a77d'],2)},[4,4]);
 const dirtM=new THREE.MeshStandardMaterial({map:dirtTex,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
@@ -865,3 +868,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)
 <script src="../../update-check.js"></script>
 </body>
 </html>
+

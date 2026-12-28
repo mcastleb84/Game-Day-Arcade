@@ -42,7 +42,40 @@ const alike=(a,b)=>a===b||ALIKE.some(g=>g.includes(a)&&g.includes(b));
 
 /* ---------- making a pair of pictures ---------- */
 let P=null,recent=[];   // P: {type,H,diffs:[{x,y,r,found}],...}
+// Each real still life has carefully positioned object regions. These are
+// photographed objects, not randomly positioned emoji. Masked hue and tone
+// changes retain original highlights, shadows, and textures.
+const REAL_SCENES=[
+  [[100,35,78,28],[120,340,91,58],[530,149,43,85],[450,344,55,52],[293,405,41,43],[541,449,58,39],[120,449,57,18],[392,464,45,17,1],[194,512,34,18],[459,526,29,19],[85,547,39,20]],
+  [[548,77,39,45,1],[64,239,45,40],[140,386,36,35],[212,363,26,32],[279,343,26,32],[346,374,30,28],[205,514,70,25],[302,405,17,16],[485,422,52,21],[585,557,32,34]],
+  [[150,87,42,19],[350,96,27,26],[43,32,26,24],[279,195,43,35],[111,230,47,30],[137,348,38,41],[244,372,34,36],[323,379,25,26],[399,344,27,40],[487,275,43,56],[477,472,42,47]],
+  [[390,97,64,67],[168,143,59,18],[330,230,23,19],[588,196,22,44],[72,366,31,17],[233,335,56,21,1],[366,451,60,48],[102,447,29,35],[231,481,35,36],[194,531,37,37],[76,555,32,30,1]]
+];
+let lastReal=-1;
+for(let i=0;i<REAL_SCENES.length;i++)GDReal.image('scene-'+i);
+function makeRealPair(){
+ const choices=REAL_SCENES.map((_,i)=>i).filter(i=>i!==lastReal),id=pick(choices);lastReal=id;
+ const diffs=shuffle(REAL_SCENES[id].slice()).slice(0,settings(K.level).diffs).map(([x,y,rx,ry,tone])=>({
+  x:x*400/627,y:y*400/627,rx:rx*400/627,ry:ry*400/627,r:Math.max(19,Math.max(rx,ry)*400/627),
+  angle:pick([85,135,180,230,275]),tone:!!tone,second:Math.random()<.5,found:false
+ }));
+ P={type:'real',H:400,scene:id,diffs};
+}
+function realSvg(second){
+ const url=GDReal.url('scene-'+P.scene),prefix=second?'photoB':'photoA',img='<image href="'+url+'" width="400" height="400"/>';
+ let defs='',changes='';
+ P.diffs.forEach((d,i)=>{if(d.second!==second)return;
+  const id=prefix+i,rx=d.rx,ry=d.ry;
+  defs+='<radialGradient id="'+id+'g"><stop offset="0" stop-color="white"/><stop offset=".62" stop-color="white"/><stop offset="1" stop-color="black"/></radialGradient>'+
+   '<mask id="'+id+'m" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="400"><ellipse cx="'+d.x+'" cy="'+d.y+'" rx="'+rx+'" ry="'+ry+'" fill="url(#'+id+'g)"/></mask>'+
+   '<filter id="'+id+'f" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">'+(d.tone?'<feComponentTransfer><feFuncR type="linear" slope="1.35" intercept=".08"/><feFuncG type="linear" slope=".62"/><feFuncB type="linear" slope="1.25" intercept=".04"/></feComponentTransfer>':'<feColorMatrix type="hueRotate" values="'+d.angle+'"/>')+'</filter>';
+  changes+='<g mask="url(#'+id+'m)" filter="url(#'+id+'f)">'+img+'</g>';
+ });
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" aria-hidden="true"><defs>'+defs+'</defs>'+img+changes+'</svg>';
+}
 function makePair(photo){
+ if(!photo){makeRealPair();return;}
+
   const S=settings(K.level),sub=pick(SUBJECTS.filter(s=>!recent.includes(s))),H=photo?photo.H:800;
   recent.push(sub);if(recent.length>8)recent.shift();
   const float=photo?['balloon','kite','star','gift','flower','mushroom','ball','house','fish']:FLOATS[sub],info=GDScene.subjects[sub],seed=1+rand(500);
@@ -90,6 +123,7 @@ function drawThing(i){
   return '<text transform="'+t+'" y="'+(i.z*.33).toFixed(1)+'" font-size="'+(i.z*.9).toFixed(1)+'" text-anchor="middle">'+i.e+'</text>';
 }
 function sceneSvg(second){
+  if(P.type==='real')return realSvg(second);
   const things=P.items.map(i=>drawThing(second&&i.b?i.b:i)).join(''),emoji='<g font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif">'+things+'</g></svg>';
   if(P.type==='photo')return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 '+P.H+'"><image href="'+photo.url+'" width="400" height="'+P.H+'" preserveAspectRatio="none"/>'+emoji;
   const s=GDScene.build(P.sub,P.seed).svg,cut=s.indexOf('<g font-family="Apple');   // keep the backdrop, place our own things
@@ -123,7 +157,10 @@ function show(){
   resize();P.diffs.forEach(d=>{if(d.found)mark(d);});hud();
 }
 function resize(){
-  if(!P)return;const st=$('stage'),w=Math.max(80,Math.floor(Math.min((st.clientWidth-6)/2,st.clientHeight*400/P.H)));scale=w/400;
+  if(!P)return;const st=$('stage'),pair=$('pair');
+  const side=Math.min((st.clientWidth-8)/2,st.clientHeight*400/P.H),stack=Math.min(st.clientWidth,(st.clientHeight-8)*200/P.H);
+  const vertical=P.type==='real'&&stack>side*1.12;pair.style.flexDirection=vertical?'column':'row';
+  const w=Math.max(80,Math.floor(vertical?stack:side));scale=w/400;
   for(const id of ['pa','pb']){$(id).style.width=w+'px';$(id).style.height=Math.round(P.H*scale)+'px';}
 }
 function mark(d,cls){for(const id of ['pa','pb']){const m=document.createElement('div');m.className='mark'+(cls?' '+cls:'');
@@ -136,7 +173,7 @@ function start(){
 }
 function tap(e){
   if(over||window.GD_PAUSED||!$('intro').hidden)return;
-  const b=e.currentTarget.getBoundingClientRect(),x=(e.clientX-b.left)/scale,y=(e.clientY-b.top)/scale;
+  const b=e.currentTarget.getBoundingClientRect(),x=(e.clientX-b.left-e.currentTarget.clientLeft)*400/e.currentTarget.clientWidth,y=(e.clientY-b.top-e.currentTarget.clientTop)*P.H/e.currentTarget.clientHeight;
   let hit=null,near=1e9;
   for(const d of P.diffs){const q=Math.hypot(d.x-x,d.y-y);if(q<Math.max(d.r,22/scale)&&q<near){near=q;hit=d;}}
   if(hit){
@@ -174,8 +211,9 @@ start();
 
 // Save / continue: keeps these exact pictures and what you've found. Your own photos are never saved.
 window.GD_SAVE={
-  get(){if(over||P.type!=='scene')return null;return {lv:K.level,dn:K.done,p:P,missLeft,hints};},
+  get(){if(over||P.type==='photo')return null;return {lv:K.level,dn:K.done,p:P,missLeft,hints};},
   describe(d){return 'Level '+d.lv+' · '+d.p.diffs.filter(x=>x.found).length+' of '+d.p.diffs.length+' differences found';},
-  load(d){K.restore(d.lv,d.dn);P=d.p;missLeft=d.missLeft;hints=d.hints;over=false;mode='scene';$('intro').hidden=true;K.hideBanner();show();T.start();}
+  load(d){K.restore(d.lv,d.dn);P=d.p;if(P.type==='real')lastReal=P.scene;missLeft=d.missLeft;hints=d.hints;over=false;mode='scene';$('intro').hidden=true;K.hideBanner();show();T.start();}
 };
 })();
+

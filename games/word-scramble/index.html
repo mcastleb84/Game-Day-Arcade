@@ -94,7 +94,7 @@ html,body{background:#2b1d4a}
 .intro button{font-family:var(--round);font-weight:900;border-radius:26px;background:var(--acc);color:#fff}
 .intro button.alt{background:#eeeef3;color:#2d2d3a;border:0}
 </style>
-<link rel="stylesheet" href="../../remaster.css?v=2">
+<link rel="stylesheet" href="../../remaster.css?v=3">
 </head>
 <body>
 <div class="scene" id="scene" aria-hidden="true"></div>
@@ -144,10 +144,11 @@ html,body{background:#2b1d4a}
   <button id="btn" type="button" hidden>NEXT GAME</button>
 </div>
 
+<script src="../real-visuals.js?v=3"></script>
 <script src="../puzzle-kit.js"></script>
 <script src="../word-subjects.js"></script>
 <script src="../word-timer.js"></script>
-<script src="../word-scenes.js"></script>
+<script src="../word-scenes.js?v=3"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -437,3 +438,4 @@ newGame();
 <script src="../../update-check.js"></script>
 </body>
 </html>
+

@@ -71,7 +71,7 @@ button.mini{font-family:var(--body);font-size:14px;font-weight:600;letter-spacin
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&display=swap">
 <link rel="stylesheet" href="../../theme.css">
-<link rel="stylesheet" href="../../remaster.css?v=2">
+<link rel="stylesheet" href="../../remaster.css?v=3">
 </head>
 <body>
 <div class="app">
@@ -104,6 +104,7 @@ button.mini{font-family:var(--body);font-size:14px;font-weight:600;letter-spacin
   </div>
 </div>
 
+<script src="../real-visuals.js?v=3"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -354,6 +355,7 @@ function drawTable(){
   ctx.fillStyle='#0a110d';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(b2.x,b2.y);ctx.lineTo(a2.x,a2.y);ctx.closePath();ctx.fill();
   const g=ctx.createLinearGradient(0,d.y,0,a.y);g.addColorStop(0,'#12535c');g.addColorStop(.55,'#1d8080');g.addColorStop(1,'#0a353d');
   ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.closePath();ctx.fill();
+  ctx.save();ctx.clip();GDReal.texture(ctx,'material-3',Math.min(a.x,d.x),d.y,Math.max(b.x,c.x)-Math.min(a.x,d.x),a.y-d.y,Math.max(120,W*.4),.9,'soft-light');ctx.restore();
   ctx.strokeStyle='rgba(243,239,228,.75)';ctx.lineWidth=2;ctx.stroke();
   const m1=P(-HW,0,L/2),m2=P(HW,0,L/2);ctx.strokeStyle='rgba(243,239,228,.35)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(m1.x,m1.y);ctx.lineTo(m2.x,m2.y);ctx.stroke();
   // center logo ring
@@ -467,3 +469,4 @@ window.GD_SAVE={
 <script src="../../update-check.js"></script>
 </body>
 </html>
+

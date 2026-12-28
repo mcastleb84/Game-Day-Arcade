@@ -206,6 +206,7 @@ function beard(pp,u,dx,type){
 function mustache(pp,u,dx){ctx.fillStyle=pp.hair.c;ctx.beginPath();ctx.moveTo(-.3*u+dx*1.1,.56*u);ctx.quadraticCurveTo(-.15*u+dx*1.1,.4*u,dx*1.1,.45*u);ctx.quadraticCurveTo(.15*u+dx*1.1,.4*u,.3*u+dx*1.1,.56*u);ctx.quadraticCurveTo(dx*1.1,.5*u,-.3*u+dx*1.1,.56*u);ctx.fill();}
 
 function drawPersonUpper(pp,X,Y,u,turn,f,talking){
+  if(GDReal.person(ctx,pp,X,Y,u,turn,talking,clk))return;
   ctx.save();ctx.translate(X,Y);
   const dx=turn*.2*u,skin=pp.skin,sd=shade(skin,-.32),sl=shade(skin,.16);
   // chair back
@@ -389,6 +390,7 @@ function reachTo(seat,to){if(seat===0)return;S.reach[seat]={t0:clk,dur:520*FAST,
 /* ---------- drawing the room and table ---------- */
 function drawRoom(){
   const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#201724');g.addColorStop(.4,'#422928');g.addColorStop(1,'#120e18');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  GDReal.texture(ctx,"material-3",0,0,W,L.fy,Math.max(120,W*.45),.65,"soft-light");
   // wood paneling on the wall
   ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=1;for(let x=-10;x<W;x+=W/7){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,L.fy);ctx.stroke();}
   ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(0,L.fy*.62,W,3);
@@ -412,6 +414,7 @@ function drawTable(){
   ctx.clip();
   const fg=ctx.createRadialGradient(W/2,L.cy,u,W/2,L.cy,Math.max(W,H)*.75);fg.addColorStop(0,GAME==='whist'?'#386c66':'#328a5c');fg.addColorStop(.45,GAME==='whist'?'#204f4d':'#1c6546');fg.addColorStop(1,'#0b271e');
   ctx.fillStyle=fg;ctx.fillRect(0,0,W,H);
+  GDReal.texture(ctx,"material-5",0,0,W,H,Math.max(110,W*.3),.88,"overlay");
   // lamp light pool
   const lg=ctx.createRadialGradient(W/2,L.cy-u,0,W/2,L.cy,Math.max(W,H)*.5);lg.addColorStop(0,'rgba(255,240,190,.16)');lg.addColorStop(1,'rgba(255,240,190,0)');ctx.fillStyle=lg;ctx.fillRect(0,0,W,H);
   ctx.restore();
@@ -927,3 +930,4 @@ window.GD_SAVE={
   load(d){$('intro').hidden=true;const p=$('panel');p.onclick=null;p.hidden=true;hideBox();runGame(d);}
 };
 })();
+

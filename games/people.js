@@ -130,6 +130,7 @@ function mustache(pp,u,dx){ctx.fillStyle=pp.hair.c;ctx.beginPath();ctx.moveTo(-.
 
 function drawPersonUpper(pp,X,Y,u,turn,f,talking,opt){
   opt=opt||{};
+  if(GDReal.person(ctx,pp,X,Y,u,turn,talking,clk))return;
   ctx.save();ctx.translate(X,Y);
   const dx=turn*.2*u,skin=pp.skin,sd=shade(skin,-.32),sl=shade(skin,.16);
   // chair back
@@ -203,3 +204,4 @@ function drawPersonUpper(pp,X,Y,u,turn,f,talking,opt){
 
 return {draw:drawPersonUpper,PEOPLE,shade,mix,rr,setClock:t=>{clk=t;}};
 };
+

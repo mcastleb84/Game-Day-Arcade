@@ -89,7 +89,7 @@ button.big:focus-visible{outline:3px solid #5aa8ff;outline-offset:2px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&display=swap">
 <link rel="stylesheet" href="../../theme.css">
-<link rel="stylesheet" href="../../remaster.css?v=2">
+<link rel="stylesheet" href="../../remaster.css?v=3">
 </head>
 <body>
 <div class="stage" id="stage">
@@ -129,6 +129,7 @@ button.big:focus-visible{outline:3px solid #5aa8ff;outline-offset:2px}
   </div>
 </div>
 
+<script src="../real-visuals.js?v=3"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -446,6 +447,8 @@ const TEXDEF={
 };
 const TEXN=Object.keys(TEXDEF),TX={};
 TEXN.forEach((n,i)=>TX[n]=tex(TEXDEF[n],i*977+13));
+const REALTEX={wood:'material-3',grass:'material-0'};
+for(const [n,name] of Object.entries(REALTEX)){const im=GDReal.image(name);const apply=()=>{const c=mk(TS,TS),g=c.getContext('2d');g.drawImage(im,0,0,TS,TS);TX[n]=new Uint32Array(g.getImageData(0,0,TS,TS).data.buffer);};if(GDReal.ready(im))apply();else im.addEventListener('load',apply,{once:true});}
 const WALLCH={'#':'brick','W':'paper','K':'kitchen','O':'window','F':'door','B':'door','H':'fence','X':'crate','C':'concrete','Z':'shutter'};
 const FLOORCH={'.':'wood',':':'carpet',',':'ktile',';':'grass','=':'asphalt','-':'walk','_':'conc'};
 const OUTDOOR={grass:1,asphalt:1,walk:1};
@@ -1251,6 +1254,8 @@ void main(){
   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_T,gl.REPEAT);
   const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D_ARRAY,an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  // Reload selected high-resolution albedo layers after local photos decode.
+  for(const [n,name] of Object.entries(REALTEX)){const im=GDReal.image(name);const apply=()=>{const c=mk(TR,TR),g=c.getContext('2d');g.drawImage(im,0,0,TR,TR);const d=g.getImageData(0,0,TR,TR).data;gl.bindTexture(gl.TEXTURE_2D_ARRAY,arr);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,TEXN.indexOf(n),TR,TR,1,gl.RGBA,gl.UNSIGNED_BYTE,d);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);};if(GDReal.ready(im))apply();else im.addEventListener('load',apply,{once:true});}
   const SPEC={wood:.35,carpet:0,ktile:.7,grass:.04,asphalt:.3,walk:.1,conc:.18,ceil:0,ceilw:.25,brick:.06,paper:.05,kitchen:.45,window:.9,door:.2,fence:.04,crate:.05,concrete:.1,shutter:.5};
   const specArr=new Float32Array(24);TEXN.forEach((n,i)=>specArr[i]=SPEC[n]||0);
   // map texture
@@ -1472,3 +1477,4 @@ window.GD_SAVE={
 <script src="../../update-check.js"></script>
 </body>
 </html>
+
