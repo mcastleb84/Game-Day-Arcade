@@ -39,7 +39,7 @@
   if(!back)return;
   const home=back.getAttribute('href')||'../../';
   const name=(document.title||'Game').trim();
-  const puzzle=/word-search|crossword|slide-puzzle|word-memory|word-match|word-scramble|spot-the-difference/.test(location.pathname);
+  const puzzle=/word-search|crossword|slide-puzzle|word-memory|word-match|word-scramble|spot-the-difference|prime-suspect/.test(location.pathname);
 
   const bar=document.createElement('div');bar.className='gd-bar';
   bar.innerHTML='<button type="button" class="gd-menu-btn" aria-haspopup="dialog"><span class="gd-burger" aria-hidden="true"><i></i><i></i><i></i></span>MENU</button><span class="gd-title"></span>';
@@ -56,7 +56,7 @@
     '<button type="button" data-a="restart"></button>'+
     '<button type="button" class="gd-leave" data-a="leave">LEAVE GAME</button></div>';
   scrim.querySelector('.gd-name').textContent=name;
-  scrim.querySelector('[data-a="restart"]').textContent=puzzle?'NEW PUZZLE':'RESTART GAME';
+  scrim.querySelector('[data-a="restart"]').textContent=/prime-suspect/.test(location.pathname)?'NEW CASE':puzzle?'NEW PUZZLE':'RESTART GAME';
   document.body.appendChild(scrim);
   // Favorites: same list the lobby uses (localStorage 'arcade-favs', keyed by the game's folder name).
   const gameId=(location.pathname.match(/games\/([^/]+)\//)||[])[1];
