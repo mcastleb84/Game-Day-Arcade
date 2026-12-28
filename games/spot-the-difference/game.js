@@ -61,17 +61,61 @@ function makeRealPair(){
  }));
  P={type:'real',H:400,scene:id,diffs};
 }
+// Recolor the object pixels rather than painting a colored circle over a photo.
+// A soft color-selective region keeps the original lighting, highlights and shape.
+const photoPairs=new WeakMap(),waitingPhotos=new WeakSet();
+function hsv(r,g,b){
+ r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
+ let h=d===0?0:mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;
+ return [h*60,mx?d/mx:0,mx];
+}
+function rgb(h,s,v){
+ const k=n=>(n+h/60)%6,f=n=>255*(v-v*s*Math.max(0,Math.min(k(n),4-k(n),1)));
+ return [f(5),f(3),f(1)];
+}
 function realSvg(second){
- const url=GDReal.url('scene-'+P.scene),prefix=second?'photoB':'photoA',img='<image href="'+url+'" width="400" height="400"/>';
- let defs='',changes='';
- P.diffs.forEach((d,i)=>{if(d.second!==second)return;
-  const id=prefix+i,rx=d.rx,ry=d.ry;
-  defs+='<radialGradient id="'+id+'g"><stop offset="0" stop-color="white"/><stop offset=".62" stop-color="white"/><stop offset="1" stop-color="black"/></radialGradient>'+
-   '<mask id="'+id+'m" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="400"><ellipse cx="'+d.x+'" cy="'+d.y+'" rx="'+rx+'" ry="'+ry+'" fill="url(#'+id+'g)"/></mask>'+
-   '<filter id="'+id+'f" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">'+(d.tone?'<feComponentTransfer><feFuncR type="linear" slope="1.35" intercept=".08"/><feFuncG type="linear" slope=".62"/><feFuncB type="linear" slope="1.25" intercept=".04"/></feComponentTransfer>':'<feColorMatrix type="hueRotate" values="'+d.angle+'"/>')+'</filter>';
-  changes+='<g mask="url(#'+id+'m)" filter="url(#'+id+'f)">'+img+'</g>';
- });
- return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" aria-hidden="true"><defs>'+defs+'</defs>'+img+changes+'</svg>';
+ const im=GDReal.image('scene-'+P.scene),url=GDReal.url('scene-'+P.scene),pair=P;
+ if(!GDReal.ready(im)){
+   if(!waitingPhotos.has(pair)){waitingPhotos.add(pair);im.addEventListener('load',()=>{if(P===pair)show();},{once:true});}
+   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><image href="'+url+'" width="400" height="400"/></svg>';
+ }
+ let saved=photoPairs.get(P);
+ if(!saved){
+   const w=im.naturalWidth,h=im.naturalHeight,c=document.createElement('canvas');c.width=w;c.height=h;
+   const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
+   const original=g.getImageData(0,0,w,h),src=original.data;
+   saved=[false,true].map(side=>{
+     const frame=g.createImageData(w,h),out=frame.data;out.set(src);
+     for(const d of P.diffs){
+       if(d.second!==side)continue;
+       const x=d.x*w/400,y=d.y*h/400,rx=d.rx*w/400*1.55,ry=d.ry*h/400*1.55;
+       // Sample a small patch at the center to infer the object's original color.
+       let sumX=0,sumY=0,weight=0,sSum=0,vSum=0,n=0;
+       const nr=Math.max(3,Math.min(rx,ry)*.19);
+       for(let py=Math.max(0,Math.round(y-nr));py<Math.min(h,y+nr);py++)for(let px=Math.max(0,Math.round(x-nr));px<Math.min(w,x+nr);px++){
+         const j=(py*w+px)*4,[hh,ss,vv]=hsv(src[j],src[j+1],src[j+2]);const wt=ss*ss*(.3+vv);
+         sumX+=Math.cos(hh*Math.PI/180)*wt;sumY+=Math.sin(hh*Math.PI/180)*wt;weight+=wt;sSum+=ss;vSum+=vv;n++;
+       }
+       const ref=(Math.atan2(sumY,sumX)*180/Math.PI+360)%360,refS=sSum/Math.max(1,n),refV=vSum/Math.max(1,n);
+       // Expand the region to cover the entire object, but only alter pixels
+       // with compatible color, avoiding nearby props and backgrounds.
+       for(let py=Math.max(0,Math.floor(y-ry));py<Math.min(h,Math.ceil(y+ry));py++)for(let px=Math.max(0,Math.floor(x-rx));px<Math.min(w,Math.ceil(x+rx));px++){
+         const radial=Math.hypot((px-x)/rx,(py-y)/ry);if(radial>=1)continue;
+         const j=(py*w+px)*4,[hh,ss,vv]=hsv(src[j],src[j+1],src[j+2]);
+         const dist=Math.abs((hh-ref+540)%360-180),edge=Math.min(1,(1-radial)*6);
+         const hueWeight=Math.max(0,Math.min(1,(55-dist)/35))*Math.max(0,Math.min(1,(ss-.08)/.17));
+         const toneWeight=Math.max(0,Math.min(1,(.30-Math.abs(vv-refV))/.16))*Math.max(0,Math.min(1,(.43-Math.abs(ss-refS))/.22));
+         const a=edge*(d.tone||refS<.16?toneWeight:hueWeight);
+         if(a<.02)continue;
+         const tint=d.tone||refS<.16?rgb((ref+d.angle)%360,Math.max(.28,ss),Math.min(1,vv*.94+.08)):rgb((hh+d.angle)%360,ss,Math.min(1,vv*(d.angle>200?1.06:1)));
+         for(let k=0;k<3;k++)out[j+k]=Math.round(src[j+k]*(1-a)+tint[k]*a);
+       }
+     }
+     g.putImageData(frame,0,0);return c.toDataURL('image/jpeg',.94);
+   });
+   photoPairs.set(P,saved);
+ }
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" aria-hidden="true"><image href="'+saved[second?1:0]+'" width="400" height="400"/></svg>';
 }
 function makePair(photo){
  if(!photo){makeRealPair();return;}
