@@ -8,70 +8,59 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Rajdhani:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Luckiest+Guy&family=Rajdhani:wght@700&display=swap">
 <link rel="stylesheet" href="../puzzle-kit.css">
 <style>
-/* Prime Suspect: a photo lineup, a stack of numbered evidence tags, and a file on everybody. */
-.stage{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px}
-.seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;padding:4px;border-radius:10px;background:#0006;border:1px solid var(--line);flex:none}
-.seg button{font:700 16px var(--body);letter-spacing:.02em;padding:0 4px;min-height:36px;border-radius:7px;background:none;color:var(--muted);box-shadow:none}
-.seg button[aria-pressed="true"]{background:#efdcae;color:#24140f}
-.area{position:relative;flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:8px}
-.scene{position:relative;flex:none;min-height:96px;border-radius:12px;overflow:hidden;background:#2a1713 center 62%/cover;display:flex;align-items:center;gap:10px;padding:10px 96px 10px 14px}
-.scene::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#150808f5 0,#150808dd 52%,#15080840)}
-.scene>div{position:relative}
-.scene h2{margin:0;font:700 24px/1 var(--display);color:#fff}
-.scene p{margin:4px 0 0;font-size:16px;line-height:1.2;font-weight:500;color:#f0e4dc}
-.scene img{position:absolute;right:10px;top:50%;width:76px;height:76px;object-fit:contain;transform:translateY(-50%) rotate(5deg);filter:drop-shadow(0 6px 8px #000b)}
-.line{flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));grid-auto-rows:minmax(74px,1fr);gap:5px;overflow-y:auto;border-radius:8px}
-.sus{position:relative;padding:0;overflow:hidden;border-radius:8px;border:0;box-shadow:none;letter-spacing:0;
-  background:repeating-linear-gradient(0deg,#0000 0 21px,#59636b8c 21px 22px),linear-gradient(#cfd5d8,#a3adb3)}
-.sus img{position:absolute;left:50%;bottom:0;height:100%;max-width:none;transform:translateX(-50%);display:block}
-.sus span{position:absolute;left:0;right:0;bottom:0;padding:2px 3px;background:#120a0ae0;color:#fff;font:700 15px/1.2 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sus.out img{filter:grayscale(1) brightness(.45)}
-.sus.out::after,.res .no::after{content:"";position:absolute;inset:0;background:linear-gradient(to top right,#0000 48.6%,#e5354b 48.8% 51.2%,#0000 51.4%),linear-gradient(to bottom right,#0000 48.6%,#e5354b 48.8% 51.2%,#0000 51.4%)}
-.sus.out span{color:#b9a9a9;text-decoration:line-through;z-index:1}
-.clues{flex:none;max-height:34%;overflow-y:auto;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
-.clues li{flex:none;display:flex;align-items:center;gap:9px;font-size:16.5px;line-height:1.18;font-weight:600;color:#f7efe6;min-height:28px}
-.clues b{flex:none;width:25px;height:25px;display:grid;place-items:center;background:#ffd21f;color:#17120a;font:700 17px/1 var(--display);clip-path:polygon(14% 0,86% 0,100% 100%,0 100%)}
-.clues li.new{animation:slip .35s ease-out}
-.clues li.warn{color:#ffb3a8;position:sticky;top:0;z-index:1;background:#24101a}
-.clues li.warn b{background:#e5354b;color:#fff}
-.clues li.lock{color:#a99b9b;font-weight:500}
-.clues li.lock b{background:#4b3d3d;color:#c8baba}
-@keyframes slip{from{transform:translateX(-14px);opacity:0}}
-.big .scene{min-height:58px;padding-block:7px}.big .scene h2{font-size:21px}.big .scene p{margin-top:2px}.big .scene img{width:50px;height:50px;right:18px}
-.stage:has(.file:not([hidden])) .seg{display:none}
-.file,.res{position:absolute;inset:0;z-index:3;border-radius:12px;background:#efdfb8;color:#2a1a12;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 30px #000a}
-.fh{display:flex;align-items:center;gap:6px;padding:6px 8px;background:#dcc48d;flex:none}
+/* Prime Suspect: one comic page (the scene, then the lineup) with a closer look at anybody you tap. */
+.app{grid-template-rows:auto auto 1fr auto auto;gap:8px}
+.stage{align-items:stretch;justify-content:stretch}
+.prog{flex-wrap:nowrap;justify-content:space-between;gap:8px;white-space:nowrap;font-size:16px;letter-spacing:0}
+.prog b{color:var(--chalk);font-weight:700}
+.prog>span:first-child{overflow:hidden;text-overflow:ellipsis}
+.poster{position:absolute;inset:0;display:flex}
+.poster>svg{display:block;width:100%;height:100%;border-radius:8px;font-family:var(--body)}
+.ttl{font:30px "Luckiest Guy","Anton","Impact","Arial Black",sans-serif;stroke:#1d1512;stroke-width:7;stroke-linejoin:round;paint-order:stroke}
+.ttl.a{fill:#fff}.ttl.b{fill:#ee2b24}
+#scene,.sus{cursor:pointer;outline:0}
+.sus:focus-visible .fig{filter:drop-shadow(0 0 5px #ee2b24)}
+@media (hover:hover){.sus:hover .fig{filter:drop-shadow(0 0 5px #ee2b24)}}
+.intro{gap:8px}.intro button{position:sticky;bottom:0;flex:none;padding-block:11px;box-shadow:0 0 0 14px #1c0c0e!important}
+#scene:focus-visible{outline:4px solid #ee2b24}
+.sus.out .fig{opacity:.28}.sus .x{fill:none;stroke:#ee2b24;stroke-width:7;stroke-linecap:round}
+.ring{fill:none;stroke:#ee2b24;stroke-width:4;stroke-dasharray:9 6;stroke-linecap:round}
+.ring.new{animation:pulse .5s 4 alternate ease-in-out}
+@keyframes pulse{to{stroke-width:8}}
+.note{margin:0;min-height:40px;display:grid;place-items:center;text-align:center;font-size:17px;line-height:1.18;font-weight:600;color:var(--chalk);text-wrap:balance}
+.file,.res,.zoom{position:absolute;inset:0;z-index:3;border-radius:10px;background:#fff6e3;color:#1d1512;display:flex;flex-direction:column;overflow:hidden;border:3px solid #1d1512}
+.fh{display:flex;align-items:center;gap:4px;padding:4px 6px;background:#ffd23e;border-bottom:3px solid #1d1512;flex:none}
 .fh h3{flex:1;margin:0;font:700 23px/1 var(--display);text-align:center}
-.fh button{width:44px;min-height:44px;flex:none;padding:0;background:none;color:#2a1a12;font:700 26px/1 var(--body);box-shadow:none}
-.fb{flex:1;min-height:0;display:grid;grid-template-columns:36% 1fr;gap:12px;padding:10px 12px;overflow-y:auto}
-.mug{position:relative;align-self:start;aspect-ratio:3/4;overflow:hidden;border:4px solid #fff;box-shadow:0 3px 9px #0006;transform:rotate(-2deg);
-  background:repeating-linear-gradient(0deg,#0000 0 21px,#59636b8c 21px 22px),linear-gradient(#cfd5d8,#a3adb3)}
-.mug img{position:absolute;left:50%;bottom:0;height:88%;transform:translateX(-50%)}
-.fb dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 9px;align-content:start;font-size:16px;line-height:1.2}
-.fb dt{font-weight:500;color:#6d5138}.fb dd{margin:0;font-weight:700}
-.fa{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 12px 12px;flex:none}
-.fa button{font-size:17px;padding:0 6px;min-height:46px}
-.fa .ro{background:#fff6df;color:#2a1a12;border:1px solid #a98f5e}
-.fa .ac{background:#b81f35;color:#fff}
-.res{inset:0;z-index:4}
-.res .top{display:grid;grid-template-columns:42% 1fr;gap:14px;padding:16px 14px 8px;align-items:center}
-.res h2{margin:0;font:700 31px/1 var(--display);color:#b81f35}
-.res p{margin:6px 0 0;font-size:17px;line-height:1.25;font-weight:600}
-.res ul{flex:1;min-height:0;overflow-y:auto;margin:0;padding:4px 14px 8px;list-style:none;font-size:16px;line-height:1.25;font-weight:500}
-.res li{padding:5px 0;border-top:1px solid #c9b27c}
-.res li i{font-style:normal;font-weight:700;color:#b81f35}
-.stars{font-size:27px;line-height:1.1;letter-spacing:3px;color:#b9a06a}.stars b{color:#c98a00}
-.stage.shake .line{animation:shk .4s}
+.fh button{width:44px;min-height:44px;flex:none;padding:0;background:none;color:#1d1512;font:700 28px/1 var(--body);box-shadow:none}
+.pic{flex:1 1 0;min-height:0;background:repeating-linear-gradient(0deg,#0000 0 38px,#1d151230 38px 39px),#fbeed3}
+.pic svg{display:block;width:100%;height:100%}
+.fa{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px;flex:none;border-top:3px solid #1d1512}
+.fa button{font-size:18px;padding:0 6px;min-height:48px}
+.fa .ro{background:#fff;color:#1d1512;border:2px solid #1d1512}.fa .ac{background:#d3202b;color:#fff}
+.fa .ac:disabled{background:#d9ccb4;color:#6d5f4d;border:0;font-size:18px}
+.zpic{flex:1;min-height:0;overflow:auto;cursor:zoom-out;touch-action:pan-x pan-y}
+.zpic svg{display:block;height:max(100%,520px);aspect-ratio:400/250;max-width:none}
+.res{z-index:4;overflow-y:auto}
+.top{display:grid;grid-template-columns:34% 1fr;gap:14px;padding:12px;align-items:center;flex:none}
+.top .pic{height:min(230px,34vh);border:3px solid #1d1512;border-radius:6px;overflow:hidden}
+.res h2{margin:0;font:700 31px/1 var(--display);color:#d3202b}
+.res p{margin:6px 0 0;font-size:18px;line-height:1.2;font-weight:600}
+.res h4{margin:4px 14px 2px;font:700 18px/1.2 var(--body)}
+.res ul{margin:0;padding:0 14px 8px;list-style:none;font-size:17px;line-height:1.2;font-weight:500}
+.res li{display:flex;gap:9px;align-items:baseline;padding:4px 0}
+.res li b{flex:none;width:23px;height:23px;display:grid;place-items:center;border-radius:50%;background:#fff;border:2px solid #1d1512;font-size:14px}
+#rWhy b{background:#2f9e53;color:#fff}
+.stars{font-size:29px;line-height:1.1;letter-spacing:3px;color:#d9c9a6}.stars b{color:#f0a000}
+.stage.shake .poster{animation:shk .4s}
 @keyframes shk{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 .acts{display:grid}
-.prog{flex-wrap:nowrap;gap:8px;white-space:nowrap}.dots{gap:4px}.dots i{width:9px;height:9px}
-@media (min-width:700px){.app{max-width:760px}.scene{min-height:120px}.scene h2{font-size:30px}.mug{max-width:150px}.fb{grid-template-columns:auto 1fr}.fb .mug{width:150px}.fb dl{font-size:18px;gap:6px 14px}}
-@media (max-width:374px){.dots{gap:3px}.dots i{width:7px;height:7px}}
-@media (max-height:640px){.scene{min-height:0;padding-block:7px}.scene h2{font-size:21px}.scene p{font-size:15px}.clues li{font-size:15.5px;min-height:25px}}
-@media (prefers-reduced-motion:reduce){.clues li.new,.stage.shake .line{animation:none}}
+html[data-remaster="prime-suspect"] .app{max-width:min(1180px,100%)!important}
+@media (min-width:700px){.poster,.file,.res,.zoom,.intro{left:50%;transform:translateX(-50%);width:min(100%,1180px)}.file,.res,.intro{width:min(100%,600px)}.acts{width:min(100%,600px);justify-self:center}@keyframes shk{20%,60%{margin-left:-7px}40%,80%{margin-left:7px}}}
+@media (max-height:640px){.note{min-height:22px;font-size:15.5px}.app{gap:5px;padding-block:6px}#btn{padding-block:9px}}
+@media (prefers-reduced-motion:reduce){.ring.new,.stage.shake .poster{animation:none}}
 </style>
 <link rel="stylesheet" href="../../theme.css">
 <link rel="stylesheet" href="../../remaster.css?v=4">
@@ -79,51 +68,45 @@
 <body>
 <div class="app">
   <a class="back" href="../../">‹ All games</a>
-  <div class="board" id="board">
-    <div class="cell"><span class="lbl">Rank</span><span class="val" id="rank">Rookie</span></div>
-    <div class="cell mid"><span class="lbl">Level</span><span class="val" id="lv">1</span></div>
-    <div class="cell"><span class="lbl">Guesses left</span><span class="val" id="left" aria-live="polite">3</span></div>
-  </div>
-  <div class="prog" id="prog"><span id="progTxt">Game 1 of 10</span><span class="dots" id="dots" aria-hidden="true"></span></div>
+  <div class="prog" id="prog"><span>Level <b id="lv">1</b> · <span id="progTxt">Game 1 of 10</span></span><span>Guesses <b id="left" aria-live="polite">2</b></span></div>
   <div class="stage" id="stage">
-    <div class="seg" id="seg" role="group" aria-label="Kind of case">
-      <button type="button" data-m="crime">Criminals</button><button type="button" data-m="link">Connections</button><button type="button" data-m="mix">Mix</button>
+    <div class="poster" id="poster"></div>
+    <div class="file" id="file" role="dialog" aria-labelledby="fName" hidden>
+      <div class="fh"><button type="button" id="fPrev" aria-label="Previous suspect">‹</button><h3 id="fName"></h3><button type="button" id="fNext" aria-label="Next suspect">›</button><button type="button" id="fX" aria-label="Close">×</button></div>
+      <div class="pic" id="fPic"></div>
+      <div class="fa"><button type="button" class="ro" id="fOut">RULE OUT</button><button type="button" class="ac" id="fAcc">ACCUSE</button></div>
     </div>
-    <div class="area" id="area">
-      <div class="scene" id="scene"><div><h2 id="title"></h2><p id="story"></p></div><img id="prop" alt=""></div>
-      <div class="line" id="line"></div>
-      <div class="file" id="file" role="dialog" aria-labelledby="fName" hidden>
-        <div class="fh"><button type="button" id="fPrev" aria-label="Previous person">‹</button><h3 id="fName"></h3><button type="button" id="fNext" aria-label="Next person">›</button><button type="button" id="fX" aria-label="Close file">×</button></div>
-        <div class="fb"><div class="mug"><img id="fImg" alt=""></div><dl id="facts"></dl></div>
-        <div class="fa"><button type="button" class="ro" id="fOut">RULE OUT</button><button type="button" class="ac" id="fAcc">ACCUSE</button></div>
-      </div>
+    <div class="zoom" id="zoom" role="dialog" aria-label="A closer look" hidden>
+      <div class="fh"><h3>Drag to look around</h3><button type="button" id="zX" aria-label="Close">×</button></div>
+      <div class="zpic" id="zPic"></div>
     </div>
-    <ul class="clues" id="clues" aria-live="polite" aria-label="Clues"></ul>
     <div class="res" id="res" hidden>
-      <div class="top"><div class="mug"><img id="rImg" alt=""></div><div><div class="stars" id="stars"></div><h2 id="rH"></h2><p id="rP"></p></div></div>
-      <ul id="rWhy"></ul>
+      <div class="top"><div class="pic" id="rPic"></div><div><div class="stars" id="stars" role="img"></div><h2 id="rH"></h2><p id="rP"></p></div></div>
+      <h4>The evidence</h4><ul id="rWhy"></ul><h4>Why not the others</h4><ul id="rNot"></ul>
     </div>
     <div class="banner" id="banner" hidden><h2 id="bh"></h2><p id="bp"></p></div>
     <div class="intro" id="intro" role="dialog" aria-labelledby="introH">
       <h2 id="introH">How to Play</h2>
-      <p class="goal">Somebody in this lineup did it. Use the clues to figure out who.</p>
+      <p class="goal">Study the picture. Only one person in the lineup matches all the evidence.</p>
       <ul>
-        <li><b>Clues</b><span>You start with one clue. Tap GET A CLUE when you need another.</span></li>
-        <li><b>Files</b><span>Tap a person to open their file: car, hobby, shoe size and more.</span></li>
-        <li><b>Rule out</b><span>Cross off anyone who doesn't fit the clues.</span></li>
-        <li><b>Accuse</b><span>Name your suspect. Run out of guesses and the case goes cold.</span></li>
-        <li><b>Cases</b><span>Criminals: catch who did it. Connections: find who is tied to something, like who left a gift.</span></li>
-        <li><b>Levels</b><span>Win 10 to move up. The lineup grows, and later one clue is a mistake. Tap the clock to change your time.</span></li>
+        <li><b>Look</b><span>Find the evidence in the scene. Tap it to zoom in.</span></li>
+        <li><b>Match</b><span>Check legs, pockets, shoes, hands and hair. Tap a person to look closer.</span></li>
+        <li><b>Dropped</b><span>Hat on the floor? Anyone still wearing one is in the clear.</span></li>
+        <li><b>Accuse</b><span>Cross people off, then name your suspect.</span></li>
+        <li><b>Hints</b><span>Each circles one clue. Using any costs a star.</span></li>
+        <li><b>Levels</b><span>Win 10 to move up. Cases get trickier.</span></li>
       </ul>
       <button id="introGo" type="button">START THE CASE</button>
     </div>
   </div>
-  <div class="acts"><button id="btn" type="button">GET A CLUE</button></div>
+  <p class="note" id="note" aria-live="polite"></p>
+  <div class="acts"><button id="btn" type="button">GET A HINT</button></div>
 </div>
 
 <script src="../puzzle-kit.js"></script>
 <script src="../word-timer.js"></script>
-<script src="game.js?v=1"></script>
+<script src="art.js?v=2"></script>
+<script src="game.js?v=2"></script>
 <script src="../../menu.js?v=2"></script>
 <script src="../../update-check.js"></script>
 </body>
