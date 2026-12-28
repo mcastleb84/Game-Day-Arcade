@@ -52,7 +52,7 @@ const REAL_SCENES=[
   [[390,97,64,67],[168,143,59,18],[330,230,23,19],[588,196,22,44],[72,366,31,17],[233,335,56,21,1],[366,451,60,48],[102,447,29,35],[231,481,35,36],[194,531,37,37],[76,555,32,30,1]],
   [[36,135,22,125],[278,222,37,34],[502,145,24,29],[564,354,24,43],[78,324,42,28],[221,382,37,22],[263,329,24,40],[446,362,53,14,1]],
   [[136,167,83,54],[78,281,23,38],[468,214,40,35],[571,247,38,56],[494,321,16,40],[158,342,32,22,1],[589,397,30,19],[360,95,32,33]],
-  [[123,240,31,48],[252,197,58,37],[158,299,19,19],[206,294,17,19],[249,294,17,19],[296,295,18,19],[573,286,28,42],[453,47,25,49]],
+  [[70,244,25,40],[252,197,58,37],[158,299,19,19],[206,294,17,19],[249,294,17,19],[296,295,18,19],[573,286,28,42],[453,47,25,49]],
   [[112,76,38,32],[57,240,36,20],[140,265,54,19],[249,225,23,27],[483,265,24,24],[580,165,39,48],[377,35,30,30],[144,192,49,16]]
 ];
 // Free foreground spaces on the four tabletop pictures, in 400-unit coordinates.
@@ -241,7 +241,7 @@ function tap(e){
   if(over||window.GD_PAUSED||!$('intro').hidden)return;
   const b=e.currentTarget.getBoundingClientRect(),x=(e.clientX-b.left-e.currentTarget.clientLeft)*400/e.currentTarget.clientWidth,y=(e.clientY-b.top-e.currentTarget.clientTop)*P.H/e.currentTarget.clientHeight;
   let hit=null,near=1e9;
-  for(const d of P.diffs){const q=Math.hypot(d.x-x,d.y-y);if(q<Math.max(d.r,22/scale)&&q<near){near=q;hit=d;}}
+  for(const d of P.diffs){const q=Math.hypot(d.x-x,d.y-y);if((q<Math.max(d.r,22/scale)||(P.type==='real'&&d.rx&&d.ry&&Math.hypot((d.x-x)/(1.55*d.rx),(d.y-y)/(1.55*d.ry))<1))&&q<near){near=q;hit=d;}}
   if(hit){
     if(hit.found)return;
     hit.found=true;clearHints();mark(hit);

@@ -273,7 +273,7 @@ function drawPersonUpper(pp,X,Y,u,turn,f,talking){
   ctx.restore();
 }
 // Arms on the table, both hands holding the fan of cards; one hand reaches out when playing.
-function drawArms(pp,X,Y,u,home,reach,n,fanAngle){
+function drawArms(pp,X,Y,u,home,reach,n,fanAngle,integrated=false){
   const sleeve=pp.shirt,skin=pp.skin,long=pp.long;
   const sh=[{x:X-1.46*u,y:Y+1.50*u},{x:X+1.46*u,y:Y+1.50*u}];
   const hands=[{x:home.x-.55*u,y:home.y},{x:home.x+.55*u,y:home.y}];
@@ -284,6 +284,7 @@ function drawArms(pp,X,Y,u,home,reach,n,fanAngle){
     const cw=.62*u,spread=Math.min(.09,.9/n);
     for(let i=0;i<n;i++){const a=(i-(n-1)/2)*spread;ctx.save();ctx.rotate(a);ctx.translate(0,-.55*u);drawBack(0,0,cw,0,.5);ctx.restore();}
     ctx.restore();}
+  if(integrated)return; // the complete photo already includes attached arms and hands
   for(let k=0;k<2;k++){
     const s=sh[k],h=hands[k],el={x:lerp(s.x,h.x,.3)+(k?.25:-.25)*u,y:Math.max(s.y+.6*u,h.y+.3*u)};
     const limb=(a,b,w1,w2,col)=>{
@@ -426,7 +427,7 @@ function drawBubble(seat){
   const b=S.say[seat];if(!b||clk>b.until)return;
   let x,y,anchor;
   if(seat===0){x=W/2;y=L.handTop-u*.6;anchor='b';}
-  else{const sp=L.seat[seat];x=sp.x+(seat===1?u*.9:seat===3?-u*.9:u*1.1)*sp.s;y=sp.y-u*.55*sp.s;anchor=seat===3?'r':'l';}
+  else{const sp=L.seat[seat];x=(GDReal.cardReady(seatPeople[seat])?sp.home.x:sp.x)+(seat===1?u*.65:seat===3?-u*.65:u*1.1)*sp.s;y=sp.y-u*.55*sp.s;anchor=seat===3?'r':'l';}
   ctx.save();ctx.font='700 16px "Barlow Condensed", Arial, sans-serif';
   const tw=ctx.measureText(b.text).width,pw=tw+20,ph=28;
   let bx=anchor==='r'?x-pw:anchor==='b'?x-pw/2:x;bx=clamp(bx,4,W-pw-4);const by=y-ph;
@@ -437,7 +438,7 @@ function drawBubble(seat){
 function plate(seat){
   let x,y;
   if(seat===0){x=W*.5;y=L.handTop-u*.15;}
-  else{const sp=L.seat[seat];x=sp.x;y=sp.y-u*sp.s*(seat===2?1.6:1.55);}
+  else{const sp=L.seat[seat];x=GDReal.cardReady(seatPeople[seat])?sp.home.x:sp.x;y=sp.y-u*sp.s*(seat===2?1.6:1.55);}
   const parts=[nameOf(seat)];
   const b=S.bids[seat];
   if(GAME==='spades'&&b!=null)parts.push(b===0?'Nil':'Bid '+b);
@@ -461,7 +462,7 @@ function draw(){
   drawRoom();
   // the three computer players, upper bodies behind the table
   for(const s of [2,1,3]){const sp=L.seat[s],pp=seatPeople[s];if(!pp)continue;
-    drawPersonUpper(pp,sp.x,sp.y,u*sp.s,sp.turn,FACE[s],!!(S.say[s]&&clk<S.say[s].until));}
+    if(!GDReal.cardReady(pp))drawPersonUpper(pp,sp.x,sp.y,u*sp.s,sp.turn,FACE[s],!!(S.say[s]&&clk<S.say[s].until));}
   drawTable();
   drawPiles();
   // kitty in the middle during whist bidding
@@ -469,7 +470,8 @@ function draw(){
   // arms, hands and held cards
   for(const s of [2,1,3]){const sp=L.seat[s],pp=seatPeople[s];if(!pp)continue;
     let reach=null;const r=S.reach[s];if(r){const p=(clk-r.t0)/r.dur;if(p>=1)S.reach[s]=null;else reach={...r,a:Math.sin(Math.PI*clamp(p,0,1))};}
-    drawArms(pp,sp.x,sp.y,u*sp.s,sp.home,reach,S.shown[s],s===1?.25:s===3?-.25:0);}
+    const integrated=GDReal.cardPlayer(ctx,pp,sp.x,sp.y,u*sp.s,sp.home,!!(S.say[s]&&clk<S.say[s].until),clk);
+    drawArms(pp,sp.x,sp.y,u*sp.s,sp.home,reach,S.shown[s],s===1?.25:s===3?-.25:0,integrated);}
   // cards on the table
   for(const t of S.trick){const p=L.spot[t.seat];drawFace(p.x,p.y,L.cw,t.rot,t.c,{glow:S.winGlow===t});}
   for(const s of [1,2,3])plate(s);

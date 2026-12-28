@@ -31,6 +31,13 @@
   function person(ctx,pp,x,y,u,turn,talking,clock){const idx=chars.indexOf(pp.name);if(idx<0)return false;const im=image('person-'+idx);if(!ready(im))return false;
     const h=4.2*u,w=h*im.naturalWidth/im.naturalHeight,bob=talking?Math.sin(clock*.009)*u*.04:0;
     ctx.save();ctx.translate(x+turn*u*.1,y+bob);ctx.drawImage(im,-w/2,-1.35*u,w,h);ctx.restore();return true;}
+  function cardReady(pp){const i=chars.indexOf(pp.name);return i>=0&&ready(image('card-'+i));}
+  function cardPlayer(ctx,pp,x,y,u,home,talking,clock){
+    if(!cardReady(pp))return false;
+    const im=image('card-'+chars.indexOf(pp.name)),top=y-1.35*u,h=home.y+.4*u-top,w=h*im.naturalWidth/im.naturalHeight;
+    const bob=talking?Math.sin(clock*.009)*u*.018:0;
+    ctx.save();ctx.drawImage(im,home.x-w/2,top+bob,w,h);ctx.restore();return true;
+  }
   function arm(ctx,skin,start,end,u,flip=false){
     const n=parseInt(skin.slice(1),16),lum=.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255);
     const i=lum>185?0:lum>135?1:lum>86?2:3,im=image('arm-'+i);if(!ready(im))return false;
@@ -40,15 +47,16 @@
     ctx.drawImage(im,-w/2,-.06*u,w,h);ctx.restore();return true;
   }
   function scene(subject,level){
-    const sets={Animals:'subject-0',Birds:'subject-1',Bugs:'subject-2',Cars:'subject-3',Vehicles:'subject-3',Football:'subject-4',Basketball:'subject-5',Baseball:'subject-6',Soccer:'subject-7','Card Games':'subject-8',Sports:'subject-4',Space:'theme-0',Dinosaurs:'theme-1',Christmas:'theme-2',Ocean:'theme-3',Nature:'material-7',Garden:'scene-2',Fruit:'scene-2',Weather:'material-6',Travel:'scene-3',Countries:'scene-3',Food:'scene-1',Kitchen:'scene-4','At Home':'scene-7',School:'scene-7'};
+    const sets={Animals:'subject-0',Birds:'subject-1',Bugs:'subject-2',Cars:'subject-3',Vehicles:'subject-3',Football:'subject-4',Basketball:'subject-5',Baseball:'subject-6',Soccer:'subject-7','Card Games':'subject-8',Sports:'subject-4',Space:'theme-0',Dinosaurs:'theme-1',Christmas:'theme-2',Ocean:'theme-3',Nature:'material-7',Garden:'scene-2',Fruit:'scene-2',Travel:'scene-3',Countries:'scene-3',Food:'scene-1',Kitchen:'scene-4','At Home':'scene-7',School:'scene-7'};
     // An accurate original illustrated scene is preferable to an unrelated photograph.
     return sets[subject]||null;
   }
-  window.GDReal={url,image,ready,photo,texture,athlete,person,arm,scene};
+  window.GDReal={url,image,ready,photo,texture,athlete,person,cardReady,cardPlayer,arm,scene};
   const game=document.documentElement.dataset.remaster;
   if(game==='soccer'||game==='last-bowl'||game==='long-bomb'){
     const sport=game==='soccer'?'soccer':'football';for(let i=0;i<4;i++){image(sport+'-'+i);image(sport+'-back-'+i);}image('material-0');
   }
-  if(game==='spades'||game==='bid-whist'){for(let i=0;i<4;i++)image('arm-'+i);}
+  if(game==='spades'||game==='bid-whist'){for(let i=0;i<9;i++){image('person-'+i);image('card-'+i);}for(let i=0;i<4;i++)image('arm-'+i);}
+  if(game==='behind-the-bar'){for(let i=0;i<chars.length;i++)image('person-'+i);}
 
 })();
