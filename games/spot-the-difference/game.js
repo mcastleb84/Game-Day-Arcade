@@ -1,0 +1,181 @@
+// Spot the Difference: two pictures side by side, tap what's different.
+// Built-in pictures are drawn from the arcade's scenes (word-scenes.js). "My photo" uses the player's own photo as the backdrop; the photo itself is never altered.
+// Every picture is 400 units wide; H is its height in the same units. A difference is {x,y,r}: its center and how big it is.
+(()=>{
+const $=id=>document.getElementById(id);
+const K=GDKit('spot'),MISSES=7,HINTS=2;
+const rand=n=>Math.floor(Math.random()*n),pick=a=>a[rand(a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
+const split=s=>{try{return [...new Intl.Segmenter('en',{granularity:'grapheme'}).segment(s)].map(x=>x.segment).filter(x=>x.trim());}catch(e){return [...s].filter(x=>x.trim()&&!/[\u200d\ufe0f]/.test(x));}};
+
+// Level -> settings. More differences (3 up to 10), a busier picture, and size and tilt changes that get smaller. No top level.
+function settings(L){return {
+  diffs:Math.min(10,2+L),items:Math.min(30,11+L*2),
+  grow:Math.max(1.3,1.75-L*.05),tilt:Math.max(28,80-L*5),
+  kinds:L<2?['gone','swap','color']:L<4?['gone','swap','color','size']:['gone','swap','color','size','tilt','detail']};}
+
+/* ---------- things drawn by hand, so their colors and details can change ---------- */
+const COLORS=['#e53935','#fdd835','#1e88e5','#2e9e4f','#8e24aa','#ffffff','#fb8c00'];
+const lum=h=>{const n=parseInt(h.slice(1),16);return .3*(n>>16&255)+.59*(n>>8&255)+.11*(n&255);};
+const ol='stroke="#1b2333" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+// each is drawn about 100 units tall around 0,0: c = color, d = one detail is left out
+const PROPS={
+  balloon:(c,d)=>'<path d="M0 26 Q-8 38 2 50" fill="none" '+ol+'/><ellipse cy="-12" rx="31" ry="37" fill="'+c+'" '+ol+'/>'+(d?'':'<path d="M-28 -12 H28" stroke="#1b2333" stroke-width="16"/>'),
+  kite:(c,d)=>'<path d="M0 -48 L34 -10 L0 34 L-34 -10Z" fill="'+c+'" '+ol+'/>'+(d?'':'<path d="M0 -48 L34 -10 H0Z M0 34 L-34 -10 H0Z" fill="#1b2333"/>')+'<path d="M0 34 Q14 42 2 50" fill="none" '+ol+'/>',
+  star:(c,d)=>'<path d="M0 -46 L13 -15 L46 -13 L20 8 L29 41 L0 22 L-29 41 L-20 8 L-46 -13 L-13 -15Z" fill="'+c+'" '+ol+'/>'+(d?'':'<circle cy="2" r="15" fill="#1b2333"/>'),
+  gift:(c,d)=>'<rect x="-36" y="-20" width="72" height="62" rx="4" fill="'+c+'" '+ol+'/><path d="M-7 -20 h14 v62 h-14Z" fill="#1b2333"/>'+(d?'':'<path d="M0 -20 Q-30 -48 -24 -24 Q-18 -18 0 -20 Q30 -48 24 -24 Q18 -18 0 -20Z" fill="#ffd34a" '+ol+'/>'),
+  flower:(c,d)=>'<path d="M0 0 V46" stroke="#256b35" stroke-width="7"/>'+(d?'':'<path d="M0 44 Q42 40 42 6 Q6 10 0 44Z" fill="#2e9e4f" '+ol+'/>')+[0,60,120,180,240,300].map(a=>'<ellipse cy="-20" rx="11" ry="16" transform="translate(0 -14) rotate('+a+')" fill="'+c+'" '+ol+'/>').join('')+'<circle cy="-14" r="10" fill="#6b3f1d"/>',
+  house:(c,d)=>'<rect x="-34" y="-8" width="68" height="52" fill="'+c+'" '+ol+'/><path d="M-44 -6 L0 -46 L44 -6Z" fill="#7a3b2a" '+ol+'/><rect x="-24" y="14" width="18" height="30" fill="#3a2a20"/>'+(d?'':'<rect x="6" y="8" width="20" height="18" fill="#9fdcff" '+ol+'/>'),
+  mushroom:(c,d)=>'<path d="M-13 4 Q-18 44 0 44 Q18 44 13 4Z" fill="#f4e6cf" '+ol+'/><path d="M-44 6 Q-40 -42 0 -42 Q40 -42 44 6Z" fill="'+c+'" '+ol+'/>'+(d?'':'<circle cx="-18" cy="-12" r="8" fill="#1b2333"/><circle cx="6" cy="-24" r="8" fill="#1b2333"/><circle cx="23" cy="-6" r="7" fill="#1b2333"/>'),
+  ball:(c,d)=>'<circle r="38" fill="'+c+'" '+ol+'/>'+(d?'':'<path d="M-37 -9 Q0 12 37 -9 V9 Q0 30 -37 9Z" fill="#1b2333"/>'),
+  fish:(c,d)=>'<path d="M22 0 L46 -24 V24Z" fill="'+c+'" '+ol+'/><ellipse cx="-6" rx="36" ry="25" fill="'+c+'" '+ol+'/><circle cx="-24" cy="-6" r="5" fill="#1b2333"/>'+(d?'':'<path d="M-8 -25 Q4 0 -8 25 L8 22 Q18 0 8 -22Z" fill="#1b2333"/>'),
+  planet:(c,d)=>'<circle r="30" fill="'+c+'" '+ol+'/>'+(d?'':'<ellipse rx="47" ry="11" fill="none" stroke="#1b2333" stroke-width="10" transform="rotate(-18)"/><ellipse rx="47" ry="11" fill="none" stroke="#ffe9a8" stroke-width="5" transform="rotate(-18)"/>')
+};
+const SUBJECTS=['Animals','Fruit','Space','Weather','Music','Ocean','Jobs','Countries','Nature','Vehicles','Garden','Birds','Bugs','Dinosaurs','Travel','Movies','Christmas','Holidays','Sports','Football'];
+const PHOTO_THINGS='🦋🐞🐶🐱🐸🍕🍩🍉🚗🚀⚓🎸🎁🧸🦖🐙🌵🍄👑🎩🏆🍔🐢🦀';
+const MORE_SKY='🎈🐦🦋✈️🚁';
+const FLOATS={Ocean:['fish','star','ball'],Space:['planet','star']};
+// too alike to swap for one another, or round enough that a tilt can't be seen
+const ALIKE=['🌟⭐✨💫','👩‍🚀👨‍🚀','⛈️🌧️🌩️🌦️🌤️⛅☁️🌨️','✈️🛩️','🐦🕊️🦅🦜','🌲🎄🌳','🐋🐳','🐟🐠🐡🦈🐬','🎵🎶🎼','🌼🌻🌸','🎆🎇','🐆🦓','🚕🚓🚑🚌🚒🚚🛻','🦌🐐','🎉🎊','🍎🍑🍊🍏','🐊🦕','👩‍⚕️👨‍🏫👩‍✈️👨‍🍳👩‍🌾👷👨‍🔬👩‍🎨👨‍🚒👩‍⚖️🧑‍💼👨‍🎤','🎟️🎫','🏯⛩️'].map(split);
+const ROUND=new Set(split('🌕🌑🌍🪐⚽🏀🎾⚾🏐🧭🌟⭐✨💫❄️☀️🌸🌼🌻🍊🥥🫐🍏🍑🕸️🐚🛞🎶💨🪸🔔🌪️'));
+const alike=(a,b)=>a===b||ALIKE.some(g=>g.includes(a)&&g.includes(b));
+
+/* ---------- making a pair of pictures ---------- */
+let P=null,recent=[];   // P: {type,H,diffs:[{x,y,r,found}],...}
+function makePair(photo){
+  const S=settings(K.level),sub=pick(SUBJECTS.filter(s=>!recent.includes(s))),H=photo?photo.H:800;
+  recent.push(sub);if(recent.length>8)recent.shift();
+  const float=photo?['balloon','kite','star','gift','flower','mushroom','ball','house','fish']:FLOATS[sub],info=GDScene.subjects[sub],seed=1+rand(500);
+  const tops={savanna:480,hills:540,orchard:560,garden:550,forest:570,jungle:595,snow:600,beach:570,city:570,world:600,stage:560,stadium:530};
+  const top=float?20:tops[info.set]||560;
+  const ground=photo?split(PHOTO_THINGS):split(info.ground),sky=[...new Set([...split(info.sky||''),...split(MORE_SKY)])];
+  // places things can go: a loose grid, so nothing covers anything else
+  const cells=(y0,y1,zone)=>{const rows=Math.max(1,Math.floor((y1-y0)/84)),h=(y1-y0)/rows,o=[];
+    for(let r=0;r<rows;r++)for(let c=0;c<4;c++)o.push({x:6+c*97+48.5,y:y0+h*(r+.5),max:Math.min(94,h),zone});return shuffle(o);};
+  let spots;
+  if(float)spots=cells(top,H-15,'f').slice(0,S.items);
+  else{const g=cells(top,792,'g'),s=cells(24,top-20,'s'),ng=Math.min(g.length,Math.ceil(S.items*.55));spots=g.slice(0,ng).concat(s.slice(0,S.items-ng));}
+  const bags={};
+  const draw=(k,list)=>{if(!bags[k]||!bags[k].length)bags[k]=shuffle(list.slice());return bags[k].pop();};
+  const items=spots.map((s,i)=>{
+    const z=s.max*(.74+Math.random()*.16),slack=(s.max-z)/2;
+    const it={x:Math.round(s.x+(Math.random()*2-1)*slack),y:Math.round(s.y+(Math.random()*2-1)*slack),z:Math.round(z),max:s.max,zone:s.zone};
+    if(i%5<2){it.p=draw('p'+s.zone,float||(s.zone==='g'?['gift','flower','house','mushroom','ball']:['balloon','kite','star']));it.c=pick(COLORS);}
+    else it.e=draw(s.zone,s.zone==='s'?sky:ground);
+    return it;
+  });
+  // choose what changes, mixing the kinds
+  const can={gone:()=>true,size:()=>true,swap:i=>!!i.e,color:i=>!!i.p,detail:i=>!!i.p,tilt:i=>i.e?!ROUND.has(i.e):!['ball','flower','star','planet'].includes(i.p)};
+  const diffs=[],free=shuffle(items.slice());let bag=[];
+  while(diffs.length<S.diffs&&free.length){
+    if(!bag.length)bag=shuffle(S.kinds.slice());
+    const kind=bag.pop(),at=free.findIndex(can[kind]);if(at<0)continue;
+    const it=free.splice(at,1)[0],b={...it};
+    if(kind==='gone')b.off=1;
+    else if(kind==='swap'){const o=(it.zone==='s'?sky:ground).filter(e=>!alike(e,it.e));if(!o.length){free.push(it);continue;}b.e=pick(o);}
+    else if(kind==='color')b.c=pick(COLORS.filter(c=>Math.abs(lum(c)-lum(it.c))>55));
+    else if(kind==='detail')b.d=1;
+    else if(kind==='size'){it.z=Math.round(it.max*.9/S.grow);b.z=Math.round(it.max*.9);}
+    else if(kind==='tilt')b.t=(Math.random()<.5?-1:1)*S.tilt;
+    // the odd one out can be in either picture
+    if(Math.random()<.5){it.b=b;}else{const a={...it};Object.keys(it).forEach(k=>delete it[k]);Object.assign(it,b);it.b=a;}
+    diffs.push({x:it.x,y:it.y,r:Math.max(30,it.max*.52),kind,found:false});
+  }
+  P={type:photo?'photo':'scene',H,sub,seed,items,diffs};
+}
+function drawThing(i){
+  if(i.off)return '';
+  const t='translate('+i.x+' '+i.y+') rotate('+(i.t||0)+')';
+  if(i.p)return '<g transform="'+t+' scale('+(i.z/100).toFixed(3)+')">'+PROPS[i.p](i.c,i.d)+'</g>';
+  return '<text transform="'+t+'" y="'+(i.z*.33).toFixed(1)+'" font-size="'+(i.z*.9).toFixed(1)+'" text-anchor="middle">'+i.e+'</text>';
+}
+function sceneSvg(second){
+  const things=P.items.map(i=>drawThing(second&&i.b?i.b:i)).join(''),emoji='<g font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif">'+things+'</g></svg>';
+  if(P.type==='photo')return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 '+P.H+'"><image href="'+photo.url+'" width="400" height="'+P.H+'" preserveAspectRatio="none"/>'+emoji;
+  const s=GDScene.build(P.sub,P.seed).svg,cut=s.indexOf('<g font-family="Apple');   // keep the backdrop, place our own things
+  return s.slice(0,cut)+emoji;
+}
+
+/* ---------- the player's own photo ---------- */
+let photo=null;
+function readPhoto(file){
+  return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{URL.revokeObjectURL(u);
+      const ar=Math.min(.8,Math.max(.5,im.naturalWidth/im.naturalHeight)),W=640,H=Math.round(W/ar);
+      const s=Math.max(W/im.naturalWidth,H/im.naturalHeight),c=document.createElement('canvas');c.width=W;c.height=H;
+      const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);
+      g.drawImage(im,(W-im.naturalWidth*s)/2,(H-im.naturalHeight*s)/2,im.naturalWidth*s,im.naturalHeight*s);ok({url:c.toDataURL('image/jpeg',.85),H:Math.round(400/ar)});};
+    im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('bad image'));};im.src=u;});
+}
+
+/* ---------- playing ---------- */
+let missLeft=MISSES,hints=HINTS,over=false,mode='scene',scale=1;
+const T=GDTimer('spot',{mount:$('board'),what:'each pair of pictures',onUp:()=>lose("TIME'S UP",'The yellow circles show what you missed. That one doesn\'t count, so try a new pair.')});
+T.live(()=>!over);
+function hud(){
+  $('found').textContent=P.diffs.filter(d=>d.found).length+' / '+P.diffs.length;$('left').textContent=missLeft;
+  $('btn').disabled=!over&&!hints;$('btn').textContent=over?'NEXT PAIR':hints?'HINT ('+hints+')':'NO HINTS LEFT';
+  $('mode').textContent=mode==='photo'?'🖼️ PICTURES':'📷 MY PHOTO';
+}
+function show(){
+  const pa=$('pa'),pb=$('pb');
+  pa.innerHTML=sceneSvg(false);pb.innerHTML=sceneSvg(true);
+  resize();P.diffs.forEach(d=>{if(d.found)mark(d);});hud();
+}
+function resize(){
+  if(!P)return;const st=$('stage'),w=Math.max(80,Math.floor(Math.min((st.clientWidth-6)/2,st.clientHeight*400/P.H)));scale=w/400;
+  for(const id of ['pa','pb']){$(id).style.width=w+'px';$(id).style.height=Math.round(P.H*scale)+'px';}
+}
+function mark(d,cls){for(const id of ['pa','pb']){const m=document.createElement('div');m.className='mark'+(cls?' '+cls:'');
+  // percentages, so circles stay put when the screen turns
+  m.style.left=d.x/4+'%';m.style.top=d.y/P.H*100+'%';m.style.width=d.r/2+'%';m.style.aspectRatio='1';$(id).appendChild(m);}}
+function clearHints(){document.querySelectorAll('.mark.hint').forEach(m=>m.remove());}
+function start(){
+  makePair(mode==='photo'?photo:null);
+  missLeft=MISSES;hints=HINTS;over=false;K.hideBanner();show();T.start();
+}
+function tap(e){
+  if(over||window.GD_PAUSED||!$('intro').hidden)return;
+  const b=e.currentTarget.getBoundingClientRect(),x=(e.clientX-b.left)/scale,y=(e.clientY-b.top)/scale;
+  let hit=null,near=1e9;
+  for(const d of P.diffs){const q=Math.hypot(d.x-x,d.y-y);if(q<Math.max(d.r,22/scale)&&q<near){near=q;hit=d;}}
+  if(hit){
+    if(hit.found)return;
+    hit.found=true;clearHints();mark(hit);
+    if(P.diffs.every(d=>d.found)){hud();return win();}
+    K.tone(660,.1);hud();return;
+  }
+  missLeft--;K.tone(180,.12);hud();
+  const m=document.createElement('div');m.className='miss';m.textContent='✕';m.style.left=e.clientX-b.left+'px';m.style.top=e.clientY-b.top+'px';e.currentTarget.appendChild(m);setTimeout(()=>m.remove(),900);
+  if(missLeft<=0)lose('OUT OF MISSES','The yellow circles show what you missed. Try a new pair.');
+}
+$('pa').addEventListener('pointerdown',tap);$('pb').addEventListener('pointerdown',tap);
+function win(){
+  over=true;T.stop();const n=P.diffs.length,up=K.win();
+  if(up)K.banner('LEVEL '+K.level+'!','You won 10. Next up: '+settings(K.level).diffs+' differences in a busier picture.','up');
+  else K.banner('FOUND ALL '+n+'!',(K.PER-K.done)+' more to reach level '+(K.level+1)+'.','',2600);
+  hud();
+}
+function lose(h,p){if(over)return;over=true;T.stop();clearHints();K.lose();P.diffs.forEach(d=>{if(!d.found)mark(d,'missed');});K.banner(h,p,'lost',3200);hud();}
+$('btn').addEventListener('click',()=>{
+  if(over)return start();
+  if(!hints||window.GD_PAUSED||!$('intro').hidden)return;
+  hints--;clearHints();mark(pick(P.diffs.filter(d=>!d.found)),'hint');K.tone(520,.1);hud();
+});
+$('mode').addEventListener('click',()=>{if(!$('intro').hidden)return;if(mode==='photo'){mode='scene';start();}else $('file').click();});
+$('file').addEventListener('change',async()=>{
+  const f=$('file').files[0];$('file').value='';if(!f)return;
+  try{photo=await readPhoto(f);mode='photo';start();}
+  catch(e){K.banner("CAN'T OPEN THAT",'Try a different photo.','lost',2600);}
+});
+$('introGo').addEventListener('click',()=>{$('intro').hidden=true;K.tone(.0001,.01);});
+addEventListener('resize',resize);
+start();
+
+// Save / continue: keeps these exact pictures and what you've found. Your own photos are never saved.
+window.GD_SAVE={
+  get(){if(over||P.type!=='scene')return null;return {lv:K.level,dn:K.done,p:P,missLeft,hints};},
+  describe(d){return 'Level '+d.lv+' · '+d.p.diffs.filter(x=>x.found).length+' of '+d.p.diffs.length+' differences found';},
+  load(d){K.restore(d.lv,d.dn);P=d.p;missLeft=d.missLeft;hints=d.hints;over=false;mode='scene';$('intro').hidden=true;K.hideBanner();show();T.start();}
+};
+})();

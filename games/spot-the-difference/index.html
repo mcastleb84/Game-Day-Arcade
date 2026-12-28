@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Spot the Difference</title>
+<meta name="theme-color" content="#07090f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Rajdhani:wght@700&display=swap">
+<link rel="stylesheet" href="../puzzle-kit.css">
+<style>
+.pair{display:flex;gap:6px}
+.pic{position:relative;overflow:hidden;border-radius:10px;border:1px solid var(--line);background:#0b0f17;cursor:crosshair;touch-action:manipulation;flex:none}
+.pic>svg{display:block;width:100%;height:100%;pointer-events:none}
+.mark{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #2fd47c;box-shadow:0 0 0 2px rgba(0,0,0,.65),inset 0 0 0 1.5px rgba(0,0,0,.5);pointer-events:none;animation:pop .25s ease-out}
+.mark.missed{border-color:#ffd34a;border-style:dashed}
+.mark.hint{border-color:#fff;animation:hint .5s ease-in-out 5 alternate}
+.miss{position:absolute;transform:translate(-50%,-50%);font:700 34px/1 Arial,sans-serif;color:#ff4d6a;text-shadow:0 0 3px #000,0 0 6px #000;pointer-events:none;animation:fade .9s forwards}
+@keyframes pop{from{transform:translate(-50%,-50%) scale(1.7);opacity:0}}
+@keyframes hint{from{opacity:.25}to{opacity:1}}
+@keyframes fade{60%{opacity:1}to{opacity:0}}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acts button{font-size:18px;padding:14px 6px}
+.acts .alt{background:var(--panel);color:var(--chalk);border:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){.mark,.mark.hint{animation:none}}
+@media (min-width:700px){.app{max-width:760px}}
+</style>
+<link rel="stylesheet" href="../../theme.css">
+</head>
+<body>
+<div class="app">
+  <a class="back" href="../../">‹ All games</a>
+  <div class="board" id="board">
+    <div class="cell"><span class="lbl">Found</span><span class="val" id="found" aria-live="polite">0 / 3</span></div>
+    <div class="cell mid"><span class="lbl">Level</span><span class="val" id="lv">1</span></div>
+    <div class="cell"><span class="lbl">Misses left</span><span class="val" id="left">7</span></div>
+  </div>
+  <div class="prog"><span id="progTxt">Game 1 of 10</span><span class="dots" id="dots" aria-hidden="true"></span></div>
+  <div class="stage" id="stage">
+    <div class="pair" id="pair"><div class="pic" id="pa" role="img" aria-label="First picture"></div><div class="pic" id="pb" role="img" aria-label="Second picture"></div></div>
+    <div class="banner" id="banner" hidden><h2 id="bh"></h2><p id="bp"></p></div>
+    <div class="intro" id="intro" role="dialog" aria-labelledby="introH">
+      <h2 id="introH">How to Play</h2>
+      <p class="goal">The two pictures look the same, but they aren't. Find everything that's different.</p>
+      <ul>
+        <li><b>Tap</b><span>Tap a difference in either picture. It gets a green circle in both.</span></li>
+        <li><b>Look for</b><span>Things missing, swapped, tilted, recolored, or a different size.</span></li>
+        <li><b>Misses</b><span>7 wrong taps and you start over with a new pair. You get 2 hints for each pair.</span></li>
+        <li><b>My photo</b><span>Use your own photo as the background. It stays on your device.</span></li>
+        <li><b>Levels</b><span>Win 10 to move up. There's more to look at and it gets trickier. Tap the clock to change your time.</span></li>
+      </ul>
+      <button id="introGo" type="button">LET'S PLAY</button>
+    </div>
+  </div>
+  <div class="acts"><button id="btn" type="button">HINT (2)</button><button id="mode" class="alt" type="button">📷 MY PHOTO</button></div>
+  <input id="file" type="file" accept="image/*" hidden>
+</div>
+
+<script src="../puzzle-kit.js"></script>
+<script src="../word-scenes.js"></script>
+<script src="../word-timer.js"></script>
+<script src="game.js"></script>
+<script src="../../menu.js"></script>
+<script src="../../update-check.js"></script>
+</body>
+</html>
