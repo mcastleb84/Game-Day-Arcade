@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-remaster="long-bomb">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -84,6 +84,7 @@ button.mini{font-family:var(--body);font-size:14px;font-weight:600;letter-spacin
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&display=swap">
 <link rel="stylesheet" href="../../theme.css">
+<link rel="stylesheet" href="../../remaster.css?v=2">
 </head>
 <body>
 <div class="app">
@@ -463,15 +464,15 @@ function turfTex(){
   TURF=ctx.createPattern(c,'repeat');TURF_DPR=dpr;TURF._n=n/dpr;return TURF;
 }
 function drawField(){
-  ctx.fillStyle='#0a110d';ctx.fillRect(0,0,W,H);
+  {const stadium=ctx.createLinearGradient(0,0,W,H);stadium.addColorStop(0,'#142b3f');stadium.addColorStop(.55,'#091d25');stadium.addColorStop(1,'#10223c');ctx.fillStyle=stadium;ctx.fillRect(0,0,W,H);}
   const top=camY+H/s,x0=sx(0),fw=FW*s;
   // sideline apron
   ctx.fillStyle='#1a3322';ctx.fillRect(0,sy(110),W,sy(-10)-sy(110));
   // mowing stripes (every 5 yards), each with a soft cross-field sheen
   for(let y=Math.floor(Math.max(-10,camY)/5)*5;y<Math.min(110,top);y+=5){
     const a=((y+10)/5)%2;const g=ctx.createLinearGradient(x0,0,x0+fw,0);
-    if(a){g.addColorStop(0,'#2a6233');g.addColorStop(.5,'#33743d');g.addColorStop(1,'#2a6233');}
-    else{g.addColorStop(0,'#24572d');g.addColorStop(.5,'#2c6835');g.addColorStop(1,'#24572d');}
+    if(a){g.addColorStop(0,'#286d3e');g.addColorStop(.5,'#419a52');g.addColorStop(1,'#2a6233');}
+    else{g.addColorStop(0,'#205e37');g.addColorStop(.5,'#337d47');g.addColorStop(1,'#24572d');}
     ctx.fillStyle=g;ctx.fillRect(x0,sy(y+5),fw,5*s+.5);
   }
   // end zones: team-colored with fade

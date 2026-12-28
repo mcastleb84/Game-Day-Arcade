@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-remaster="beer-pong">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -71,6 +71,7 @@ button.mini{font-family:var(--body);font-size:14px;font-weight:600;letter-spacin
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&display=swap">
 <link rel="stylesheet" href="../../theme.css">
+<link rel="stylesheet" href="../../remaster.css?v=2">
 </head>
 <body>
 <div class="app">
@@ -351,7 +352,7 @@ function drawTable(){
   const a=P(-HW,0,0),b=P(HW,0,0),c=P(HW,0,L),d=P(-HW,0,L),a2=P(-HW,-.05,0),b2=P(HW,-.05,0);
   // legs-ish shadow and front edge
   ctx.fillStyle='#0a110d';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(b2.x,b2.y);ctx.lineTo(a2.x,a2.y);ctx.closePath();ctx.fill();
-  const g=ctx.createLinearGradient(0,d.y,0,a.y);g.addColorStop(0,'#173826');g.addColorStop(1,'#245a37');
+  const g=ctx.createLinearGradient(0,d.y,0,a.y);g.addColorStop(0,'#12535c');g.addColorStop(.55,'#1d8080');g.addColorStop(1,'#0a353d');
   ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.closePath();ctx.fill();
   ctx.strokeStyle='rgba(243,239,228,.75)';ctx.lineWidth=2;ctx.stroke();
   const m1=P(-HW,0,L/2),m2=P(HW,0,L/2);ctx.strokeStyle='rgba(243,239,228,.35)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(m1.x,m1.y);ctx.lineTo(m2.x,m2.y);ctx.stroke();
@@ -414,7 +415,7 @@ function drawAim(){
 }
 function draw(){
   ctx.clearRect(0,0,W,H);
-  const bg=ctx.createRadialGradient(W/2,H*.55,10,W/2,H*.55,Math.max(W,H));bg.addColorStop(0,'#16241c');bg.addColorStop(1,'#0b120e');
+  const bg=ctx.createRadialGradient(W/2,H*.55,10,W/2,H*.55,Math.max(W,H));bg.addColorStop(0,'#23375a');bg.addColorStop(.55,'#131928');bg.addColorStop(1,'#070c1b');
   ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
   drawTable();
   if(lastMark&&phase==='aim'){const m=P(lastMark.x,CH,lastMark.z),r=Math.max(4,.025*m.s);ctx.strokeStyle='rgba(243,239,228,.55)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(m.x-r,m.y-r*.5);ctx.lineTo(m.x+r,m.y+r*.5);ctx.moveTo(m.x+r,m.y-r*.5);ctx.lineTo(m.x-r,m.y+r*.5);ctx.stroke();}

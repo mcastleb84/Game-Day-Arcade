@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-remaster="home-invasion">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -89,6 +89,7 @@ button.big:focus-visible{outline:3px solid #5aa8ff;outline-offset:2px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&display=swap">
 <link rel="stylesheet" href="../../theme.css">
+<link rel="stylesheet" href="../../remaster.css?v=2">
 </head>
 <body>
 <div class="stage" id="stage">
@@ -1195,7 +1196,9 @@ void main(){
   vec3 col=alb*L;
   col=mix(col,uFog,1.-exp(-depth*uFogK));
   col+=vol;
-  o=vec4(pow(max(col,0.),vec3(1./2.2)),1.);
+  // Soft highlight rolloff keeps bright lamps and reflections from clipping.
+  col=max(col,vec3(0.));col=col/(1.+.12*col);
+  o=vec4(pow(col,vec3(1./2.2)),1.);
   gl_FragDepth=clamp(depth/100.,0.,1.);
 }`;
   const FSS=`#version 300 es

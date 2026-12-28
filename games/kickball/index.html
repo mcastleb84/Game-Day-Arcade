@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-remaster="kickball">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
@@ -86,6 +86,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media(max-width:420px){#sb .tm{padding:5px 9px}#sb .tm b{font-size:21px}#sb .mid{min-width:78px}}
 @media(prefers-reduced-motion:reduce){#banner{transition:none}}
 </style>
+<link rel="stylesheet" href="../../remaster.css?v=2">
 </head>
 <body>
 <div id="stage"></div>
@@ -190,7 +191,7 @@ const saveS=()=>{try{localStorage.setItem('kb3d',JSON.stringify(S))}catch(e){}};
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;
 $('#stage').appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(55,1,0.1,700);
@@ -202,14 +203,14 @@ function speckle(g,w,h,n,cols,sz){for(let i=0;i<n;i++){g.fillStyle=pick(cols);g.
 scene.background=canvasTex(4,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#4f8fe0');gr.addColorStop(0.55,'#9fcaf2');gr.addColorStop(1,'#dcecf7');g.fillStyle=gr;g.fillRect(0,0,w,h)});
 scene.fog=new THREE.Fog(0xcfe3f2,140,380);
 
-scene.add(new THREE.HemisphereLight(0xcfe8ff,0x4d6b2b,0.75));
+scene.add(new THREE.HemisphereLight(0xdcefff,0x5b773a,0.88));
 const sun=new THREE.DirectionalLight(0xfff1dc,2.1);
 sun.position.set(-35,60,30);sun.castShadow=true;
 const sm=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?1024:2048;
 sun.shadow.mapSize.set(sm,sm);
 Object.assign(sun.shadow.camera,{left:-62,right:62,top:62,bottom:-62,near:10,far:180});
 sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.03;
-sun.target.position.set(0,0,-25);scene.add(sun,sun.target);
+sun.target.position.set(0,0,-25);scene.add(sun,sun.target);const stadiumFill=new THREE.DirectionalLight(0xb6d6ff,.36);stadiumFill.position.set(40,32,-28);scene.add(stadiumFill);
 
 /* ---------- field ---------- */
 const D=18, GRAV=9.8, FENCE=56, FENCE_H=1.5, BR=0.17;
@@ -222,7 +223,7 @@ const ROLE={P:0,C:1,B1:2,B2:3,SS:4,B3:5,LF:6,CF:7,RF:8};
 const BENCH=[t=>new V3(9.5+(t%9)*1.15,0,6.2),t=>new V3(-9.5-(t%9)*1.15,0,6.2)];
 const fair=p=>p.z<0.4&&Math.abs(p.x)<=-p.z+0.4;
 
-const grassTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#4f8f35';g.fillRect(0,0,w,h);g.fillStyle='#5a9c3c';g.fillRect(0,0,w/2,h);speckle(g,w,h,3500,['#3e7a2a','#6aae47','#477f30','#77b852'],2)},[52,52]);
+const grassTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#438f31';g.fillRect(0,0,w,h);g.fillStyle='#5daf41';g.fillRect(0,0,w/2,h);speckle(g,w,h,3500,['#3e7a2a','#6aae47','#477f30','#77b852'],2)},[52,52]);
 const grass=new THREE.Mesh(new THREE.PlaneGeometry(320,320),new THREE.MeshStandardMaterial({map:grassTex,roughness:0.95}));
 grass.rotation.x=-Math.PI/2;grass.receiveShadow=true;scene.add(grass);
 

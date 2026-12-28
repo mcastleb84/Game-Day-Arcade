@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-remaster="word-search">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -61,6 +61,7 @@ button:focus-visible{outline:3px solid #5aa8ff;outline-offset:2px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&display=swap">
 <link rel="stylesheet" href="../../theme.css">
+<link rel="stylesheet" href="../../remaster.css?v=2">
 </head>
 <body>
 <div class="app">
@@ -204,7 +205,8 @@ function capsule(x0,y0,x1,y1,col){
 }
 function draw(){
   ctx.clearRect(0,0,S,S);
-  ctx.fillStyle='#16221b';ctx.beginPath();ctx.roundRect?ctx.roundRect(0,0,S,S,6):ctx.rect(0,0,S,S);ctx.fill();
+  {const boardGlow=ctx.createLinearGradient(0,0,S,S);boardGlow.addColorStop(0,'#21366a');boardGlow.addColorStop(.5,'#121e3b');boardGlow.addColorStop(1,'#24335a');ctx.fillStyle=boardGlow;}ctx.beginPath();ctx.roundRect?ctx.roundRect(0,0,S,S,6):ctx.rect(0,0,S,S);ctx.fill();
+  ctx.save();ctx.strokeStyle='rgba(160,191,255,.13)';ctx.lineWidth=1;for(let i=1;i<P.n;i++){ctx.beginPath();ctx.moveTo(i*CS,0);ctx.lineTo(i*CS,S);ctx.moveTo(0,i*CS);ctx.lineTo(S,i*CS);ctx.stroke();}ctx.restore();
   for(const w of P.words)if(w.found)capsule(w.x0,w.y0,w.x1,w.y1,w.col);else if(w.missed)capsule(w.x0,w.y0,w.x1,w.y1,'rgba(226,85,106,.38)');
   if(sel)capsule(sel.x0,sel.y0,sel.x1,sel.y1,'rgba(243,239,228,.28)');
   ctx.fillStyle='#f3efe4';ctx.textAlign='center';ctx.textBaseline='middle';

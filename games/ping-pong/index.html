@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-remaster="ping-pong">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -70,6 +70,7 @@ button.mini{font-family:var(--body);font-size:14px;font-weight:600;letter-spacin
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&display=swap">
 <link rel="stylesheet" href="../../theme.css">
+<link rel="stylesheet" href="../../remaster.css?v=2">
 </head>
 <body>
 <div class="app">
@@ -276,13 +277,13 @@ function step(dt){
 const X=x=>ox+x*s,Y=y=>oy+y*s;
 function rrect(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);}
 function drawTable(){
-  ctx.fillStyle='#101a15';ctx.fillRect(0,0,W,H);
+  {const arena=ctx.createRadialGradient(W/2,H*.42,0,W/2,H*.5,Math.max(W,H));arena.addColorStop(0,'#154061');arena.addColorStop(1,'#070d1c');ctx.fillStyle=arena;ctx.fillRect(0,0,W,H);}
   // floor boards
   ctx.strokeStyle='rgba(255,255,255,.03)';ctx.lineWidth=1;for(let x=0;x<W;x+=28){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
   // table shadow + top
   ctx.fillStyle='rgba(0,0,0,.45)';rrect(X(0)+6,Y(0)+8,TW*s,TH*s,s*.15);ctx.fill();
-  ctx.fillStyle='#1d5d9b';rrect(X(0),Y(0),TW*s,TH*s,s*.12);ctx.fill();
-  ctx.fillStyle='#1a5590';ctx.fillRect(X(0),Y(TH/2),TW*s,TH*s/2);
+  {const top=ctx.createLinearGradient(X(0),0,X(TW),0);top.addColorStop(0,'#124d80');top.addColorStop(.5,'#287fb8');top.addColorStop(1,'#114b82');ctx.fillStyle=top;}rrect(X(0),Y(0),TW*s,TH*s,s*.12);ctx.fill();
+  ctx.fillStyle='rgba(4,22,59,.13)';ctx.fillRect(X(0),Y(TH/2),TW*s,TH*s/2);
   // white edge lines and center line (for doubles)
   ctx.strokeStyle='#f3efe4';ctx.lineWidth=Math.max(2,s*.09);
   ctx.strokeRect(X(0)+ctx.lineWidth/2,Y(0)+ctx.lineWidth/2,TW*s-ctx.lineWidth,TH*s-ctx.lineWidth);
@@ -299,7 +300,7 @@ function drawPaddle(pd,y,isMe){
   ctx.fillStyle='rgba(0,0,0,.35)';rrect(px-s*.16+4,py+dir*h*.35+4,s*.32,dir*s*.75,s*.08);ctx.fill();
   ctx.fillStyle='#b98a52';rrect(px-s*.15,py+(dir>0?h*.3:-h*.3-s*.75),s*.3,s*.75,s*.08);ctx.fill();
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(px+4,py+5,w/2,h/2,0,0,7);ctx.fill();
-  ctx.fillStyle=isMe?'#d6334a':'#20262c';ctx.beginPath();ctx.ellipse(px,py,w/2,h/2,0,0,7);ctx.fill();
+  {const rubber=ctx.createLinearGradient(px,py-h/2,px,py+h/2);rubber.addColorStop(0,isMe?'#ff697d':'#607485');rubber.addColorStop(.5,isMe?'#d42a49':'#263340');rubber.addColorStop(1,isMe?'#8c1630':'#141b25');ctx.fillStyle=rubber;}ctx.beginPath();ctx.ellipse(px,py,w/2,h/2,0,0,7);ctx.fill();
   ctx.strokeStyle=isMe?'#7e1424':'#5aa8ff';ctx.lineWidth=Math.max(2,s*.07);ctx.stroke();
   ctx.fillStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.ellipse(px-w*.12,py-h*.12,w*.3,h*.18,0,0,7);ctx.fill();
 }

@@ -317,7 +317,7 @@ function drawBack(x,y,w,rot,shadow){
 function drawFace(x,y,w,rot,c,o){
   o=o||{};const h=w*1.4;ctx.save();ctx.translate(x,y);ctx.rotate(rot||0);
   ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=w*.14;ctx.shadowOffsetY=w*.05;
-  ctx.fillStyle='#fbf8f1';rr(-w/2,-h/2,w,h,w*.09);ctx.fill();ctx.shadowColor='transparent';
+  {const paper=ctx.createLinearGradient(-w/2,-h/2,w/2,h/2);paper.addColorStop(0,'#ffffff');paper.addColorStop(.55,'#faf1e0');paper.addColorStop(1,'#dfd4bf');ctx.fillStyle=paper;}rr(-w/2,-h/2,w,h,w*.09);ctx.fill();ctx.shadowColor='transparent';
   ctx.strokeStyle=o.sel?'#f2b33d':'rgba(0,0,0,.25)';ctx.lineWidth=o.sel?Math.max(2.5,w*.05):1;ctx.stroke();
   const col=isRed(c)?'#c4213a':'#17171c';ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='middle';
   if(c.s==='J'){
@@ -388,7 +388,7 @@ function reachTo(seat,to){if(seat===0)return;S.reach[seat]={t0:clk,dur:520*FAST,
 
 /* ---------- drawing the room and table ---------- */
 function drawRoom(){
-  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2b1d16');g.addColorStop(.4,'#3a2618');g.addColorStop(1,'#140d09');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#201724');g.addColorStop(.4,'#422928');g.addColorStop(1,'#120e18');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   // wood paneling on the wall
   ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=1;for(let x=-10;x<W;x+=W/7){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,L.fy);ctx.stroke();}
   ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(0,L.fy*.62,W,3);
@@ -410,7 +410,7 @@ function drawTable(){
   ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=u;ctx.fillStyle='#4a2a14';ctx.fill();ctx.shadowColor='transparent';
   ctx.lineWidth=u*.55;const wg=ctx.createLinearGradient(0,L.fy,0,H);wg.addColorStop(0,'#7a4a24');wg.addColorStop(1,'#3d220f');ctx.strokeStyle=wg;ctx.stroke();
   ctx.clip();
-  const fg=ctx.createRadialGradient(W/2,L.cy,u,W/2,L.cy,Math.max(W,H)*.75);fg.addColorStop(0,'#2f7a4a');fg.addColorStop(.45,'#1f5c36');fg.addColorStop(1,'#0e2c19');
+  const fg=ctx.createRadialGradient(W/2,L.cy,u,W/2,L.cy,Math.max(W,H)*.75);fg.addColorStop(0,GAME==='whist'?'#386c66':'#328a5c');fg.addColorStop(.45,GAME==='whist'?'#204f4d':'#1c6546');fg.addColorStop(1,'#0b271e');
   ctx.fillStyle=fg;ctx.fillRect(0,0,W,H);
   // lamp light pool
   const lg=ctx.createRadialGradient(W/2,L.cy-u,0,W/2,L.cy,Math.max(W,H)*.5);lg.addColorStop(0,'rgba(255,240,190,.16)');lg.addColorStop(1,'rgba(255,240,190,0)');ctx.fillStyle=lg;ctx.fillRect(0,0,W,H);

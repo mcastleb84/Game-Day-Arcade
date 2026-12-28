@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-remaster="soccer">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -68,6 +68,7 @@ button:focus-visible{outline:3px solid var(--def);outline-offset:2px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&display=swap">
 <link rel="stylesheet" href="../../theme.css">
+<link rel="stylesheet" href="../../remaster.css?v=2">
 </head>
 <body>
 <div class="app">
@@ -413,8 +414,8 @@ function resize(){
 addEventListener('resize',resize);
 function circle(x,y,r){ctx.beginPath();ctx.arc(x,y,Math.max(.5,r),0,Math.PI*2);}
 function drawPitch(){
-  ctx.fillStyle='#1d4a2a';ctx.fillRect(0,0,W,H);
-  for(let i=0;i<14;i++){if(i%2)continue;ctx.fillStyle='#22552f';ctx.fillRect(X(0),Y(GL+i*2),FW*S,2*S);}
+  {const turf=ctx.createLinearGradient(0,0,W,H);turf.addColorStop(0,'#2f9852');turf.addColorStop(.5,'#236b3f');turf.addColorStop(1,'#174a37');ctx.fillStyle=turf;ctx.fillRect(0,0,W,H);}
+  for(let i=0;i<14;i++){if(i%2)continue;ctx.fillStyle='rgba(151,236,148,.09)';ctx.fillRect(X(0),Y(GL+i*2),FW*S,2*S);}
   ctx.strokeStyle='rgba(243,239,228,.8)';ctx.lineWidth=Math.max(1.5,S*.1);
   ctx.strokeRect(X(0),Y(GL),FW*S,(FL-GL)*S+20);
   ctx.strokeRect(X(3),Y(GL),14*S,7*S);         // penalty box
@@ -477,7 +478,7 @@ function figure(p,kit,active,keeper){
 function drawBall(){
   const bx=X(ball.x),by=Y(ball.y),r=Math.max(3,BR*S*1.15);
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(bx+r*.3,by+r*.4,r,r*.55,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#ffffff';circle(bx,by,r);ctx.fill();ctx.strokeStyle='#222';ctx.lineWidth=1;ctx.stroke();
+  {const ballLight=ctx.createRadialGradient(bx-r*.35,by-r*.4,0,bx,by,r);ballLight.addColorStop(0,'#ffffff');ballLight.addColorStop(.7,'#f4f7ff');ballLight.addColorStop(1,'#91a6bf');ctx.fillStyle=ballLight;circle(bx,by,r);ctx.fill();}ctx.strokeStyle='#222';ctx.lineWidth=1;ctx.stroke();
   ctx.fillStyle='#1d1d1d';circle(bx,by,r*.32);ctx.fill();
   for(let k=0;k<5;k++){const a=k*Math.PI*2/5-Math.PI/2;circle(bx+Math.cos(a)*r*.78,by+Math.sin(a)*r*.78,r*.18);ctx.fill();}
 }
