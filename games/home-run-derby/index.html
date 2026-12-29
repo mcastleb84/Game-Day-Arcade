@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0a1020">
+<meta name="theme-color" content="#071220">
 <title>Home Run Derby</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
@@ -83,6 +83,54 @@ details{margin:18px 0 8px;color:var(--muted);font-size:14px}summary{color:#fff;f
 @media(min-width:900px) and (min-height:560px){#menu{align-items:flex-end}.sheet{border-radius:24px 0 0 24px;max-height:100%;height:100%;width:430px;margin:0}#menuTop{right:460px}.ov{align-items:center}}
 @media(max-height:520px){#swing{height:60px;width:200px;margin-left:auto}#ctl{align-items:flex-end}.sheet{max-height:100%;width:56%;margin:0 0 0 auto;border-radius:20px 0 0 0;height:100%}#menuTop{right:58%;flex-direction:column;gap:10px}#call{top:16%;font-size:44px}}
 @media(prefers-reduced-motion:reduce){#call,#bubble{transition:none}}
+ 
+/* Championship presentation: field photography, refined broadcast HUD and responsive controls */
+:root{--navy:#071220;--muted:#b5c5d6;--gold:#f1c26a;--panel:rgba(8,21,34,.91);--line:rgba(190,213,232,.18)}
+#menuHero{position:absolute;inset:0;background:#081726 url('assets/hero.webp') 36% center/cover no-repeat;pointer-events:none}
+#menuHero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,10,19,.18),transparent 48%,rgba(3,10,19,.48)),linear-gradient(0deg,rgba(3,10,19,.5),transparent 40%,rgba(3,10,19,.22))}
+#menu.preview #menuHero{display:none}
+#menuTop{z-index:2;align-items:flex-start;left:max(20px,env(safe-area-inset-left));right:20px}
+#menuTop h1{font-size:clamp(38px,6vw,92px);letter-spacing:-.027em;line-height:.99;text-shadow:0 3px 12px #000,0 8px 28px #071220}
+#menuTop h1 em{color:var(--gold)}
+#menuTop a,#previewBtn{pointer-events:auto;border:1px solid #c6d7ed42;background:#081725c9;backdrop-filter:blur(8px);color:#fff;text-decoration:none;border-radius:9px;padding:10px 14px;font-weight:800;font-size:13px;min-height:42px}
+#previewBtn{margin-top:12px}#previewBtn[aria-pressed=true]{color:#071220;background:var(--gold);border-color:var(--gold)}
+.sheet{position:relative;z-index:1;background:linear-gradient(150deg,#13273bf7,#071321fc 65%);border:1px solid #8ab0cd33;border-bottom:0;border-radius:24px 24px 0 0;box-shadow:0 -18px 56px #020812b5;max-height:64%}
+.sheetHead{padding:16px 19px 12px;border-bottom:1px solid var(--line);flex:none}
+.sheetHead h2{font-size:22px;letter-spacing:.005em}
+.scroll{scrollbar-color:#416178 transparent;scrollbar-width:thin;padding:12px 18px 10px}
+.lab{color:#d3dfeb;font-size:12px;letter-spacing:.025em;margin-top:17px}
+.row{margin:0 -18px;padding:4px 18px;gap:9px}
+.tab,.seg button,.type,#name,.ghost{border:1px solid #8ab0cd2a;border-radius:10px;background:#c6e3ff0b}
+.tab.on,.seg button.on{background:#dceafa;color:#091827;border-color:#dceafa}
+.tab.add{color:#f1c26a}
+.type{padding:11px 12px;border:1px solid #8ab0cd28;box-shadow:0 2px 5px #030e1b32}
+.type.on{border-color:#edc77a;background:linear-gradient(125deg,#c9a15b27,#173348);box-shadow:inset 0 0 0 1px #f1c26a44}
+.type b{font-size:19px}.type span{color:#b6c6d7}
+.bar u{background:#d3e5ff18;height:5px}.bar u i{background:linear-gradient(90deg,#cf9847,#f7d899)}
+.face{border:2px solid #a7c6e34b;box-shadow:0 3px 7px #030d19a0}.face.on{border-color:var(--gold);box-shadow:0 0 0 2px #edc77a47}
+.seg{border:1px solid #8ab0cd24;border-radius:12px;background:#061321}
+.sheet footer{flex:none;background:#061321ee;border-top:1px solid var(--line);padding:12px 18px max(16px,env(safe-area-inset-bottom))}
+.go{border-radius:10px;min-height:57px;letter-spacing:.045em;background:linear-gradient(165deg,#ffe4a3 0%,#eaba65 49%,#cb9141 100%);color:#101b25;border:1px solid #f7d697;box-shadow:0 3px 0 #795023,0 8px 22px #020a12a6}
+.go:active{transform:translateY(2px);box-shadow:0 1px 0 #795023}
+#bug{background:linear-gradient(105deg,#0c2136ee,#091521f5);border:1px solid #d1e9ff22;border-bottom:2px solid #d4a555;box-shadow:0 5px 24px #0008;border-radius:9px}
+#bug .r1{padding:8px 10px 6px}.pic{border-radius:8px;border-color:#dfbb78}
+#bug .nm b{font-size:19px;letter-spacing:.01em}#bug .hr{font-size:35px;text-shadow:0 2px 8px #0009}
+#pips i{height:5px;border-radius:1px}#pips i.h{background:#e9c37a}#pips i.o{background:#536c83}#pips i.now{background:#f8faff}
+.sq{border:1px solid #c6d7ed40;border-radius:10px;box-shadow:0 5px 20px #0005}
+#need{border:1px solid #c6d7ed2a;border-radius:6px;max-width:calc(100% - 20px);background:#071321e6;color:#dce7ef}
+#ctl{padding-bottom:max(20px,env(safe-area-inset-bottom));gap:8px;background:linear-gradient(0deg,#020b16b3,transparent)}
+#hint{font-size:13px;text-shadow:0 2px 5px #000,0 1px 10px #000}
+#swing{height:68px;border-radius:11px;border:1px solid #ffad82;letter-spacing:.075em;background:linear-gradient(163deg,#f1794b,#c74029 50%,#9e271e);box-shadow:0 4px 0 #651912,0 7px 26px #02060db5;font-size:28px}
+#swing:active,#swing.dn{transform:translateY(2px);box-shadow:0 2px 0 #651912}
+#call{letter-spacing:.025em;filter:drop-shadow(0 3px 9px #020b17);text-shadow:0 3px 0 #172235,0 7px 25px #0009}
+#call.gold{color:#ffe09c}
+.card{background:linear-gradient(150deg,#19354bec,#091421fa);border:1px solid #b4c9db30;border-top:3px solid #e5ba73;border-radius:15px;padding:21px 19px;box-shadow:0 20px 65px #0009}
+.card h2{font-size:32px}.card p{color:#c0d0df}.bd li{border:1px solid #a9c9e014;border-radius:6px}.bd li.in{background:#519a6a25}
+@media(min-width:900px) and (min-height:560px){#menuTop{right:470px;top:max(28px,env(safe-area-inset-top));left:28px}.sheet{max-height:100%;width:450px;border-radius:18px 0 0 18px;height:100%;margin:0}.sheetHead{padding-top:23px}.sheet footer{padding-bottom:19px}#menuHero{right:450px;background-position:36% center}#menuTop h1{font-size:clamp(46px,6.3vw,90px)}}
+@media(max-width:899px) and (min-height:521px){#menuHero{background-position:28% 14%;background-size:auto 64%}#menuHero::after{background:linear-gradient(0deg,#071220 35%,transparent 65%),linear-gradient(90deg,#05101b4f,transparent 58%),linear-gradient(180deg,#040d1b8a,transparent 35%)}#menuTop h1{font-size:clamp(36px,10vw,64px)}#menuTop{top:max(14px,env(safe-area-inset-top));left:15px;right:15px}.sheet{max-height:65%}.sheetHead{padding:12px 18px 8px}.sheetHead h2{font-size:20px}}
+@media(max-height:520px){#menuHero{right:56%;background-position:25% center}#menuTop{right:58%;left:12px;top:max(10px,env(safe-area-inset-top))}#menuTop h1{font-size:clamp(30px,8vh,44px)}#previewBtn{margin-top:8px}.sheet{height:100%;max-height:100%;width:56%;border-radius:16px 0 0 0}.sheetHead{padding:7px 14px}.sheetHead h2{font-size:17px}.scroll{padding-top:6px}.sheet footer{padding:7px 12px max(8px,env(safe-area-inset-bottom))}.go{min-height:44px;font-size:21px}#swing{height:52px;max-width:200px;font-size:23px}#ctl{padding-bottom:10px}}
+@media(max-width:360px){#bug{right:102px}.sq{width:42px;height:42px}#camBtn{right:55px}#bug .nm b{font-size:16px}.type b{font-size:17px}.sheetHead h2{font-size:19px}}
+
 </style>
 </head>
 <body>
@@ -99,8 +147,9 @@ details{margin:18px 0 8px;color:var(--muted);font-size:14px}summary{color:#fff;f
 <div id="bubble" role="status"></div>
 
 <div id="menu">
-  <div id="menuTop"><h1>HOME RUN<em>DERBY</em></h1><a href="../../index.html#baseball">‹ Arcade</a></div>
-  <div class="sheet"><div class="scroll">
+  <div id="menuHero" aria-hidden="true"></div>
+  <div id="menuTop"><div class="brand"><h1>HOME RUN<em>DERBY</em></h1><button id="previewBtn" aria-pressed="false">Preview player</button></div><a href="../../index.html#baseball">‹ Arcade</a></div>
+  <div class="sheet"><div class="sheetHead"><h2>Derby setup</h2></div><div class="scroll">
     <div class="lab">Who's playing</div><div class="row" id="tabs"></div>
     <div class="lab"><label for="name">Name</label></div><input id="name" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Type a name">
     <div class="lab">Type of player</div><div class="types" id="types"></div>
@@ -126,8 +175,9 @@ details{margin:18px 0 8px;color:var(--muted);font-size:14px}summary{color:#fff;f
 <script src="../real-visuals.js?v=6"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script>if(!window.THREE){const e=document.getElementById('err');e.classList.remove('hidden');e.textContent='The 3D engine could not load. Check your connection, then reload this page.'}</script>
-<script src="body.js?v=1"></script>
-<script src="game.js?v=1"></script>
+<script src="body.js?v=2"></script>
+<script src="game.js?v=2"></script>
 <script src="../../update-check.js"></script>
 </body>
 </html>
+

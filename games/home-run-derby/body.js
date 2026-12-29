@@ -34,7 +34,8 @@ function folds(){if(foldTex)return foldTex;const c=document.createElement('canva
   g.filter='blur(5px)';for(let i=0;i<46;i++){const x=Math.random()*256,y=Math.random()*256,l=30+Math.random()*70,a=(Math.random()-.5)*1.3+(Math.random()<.5?0:1.2);g.strokeStyle=Math.random()<.5?'rgba(255,255,255,.5)':'rgba(0,0,0,.5)';g.lineWidth=5+Math.random()*9;
     for(const ox of[-256,0,256])for(const oy of[-256,0,256]){g.beginPath();g.moveTo(x+ox,y+oy);g.quadraticCurveTo(x+ox+Math.cos(a)*l*.5+12,y+oy+Math.sin(a)*l*.5,x+ox+Math.cos(a)*l,y+oy+Math.sin(a)*l);g.stroke()}}
   g.clearRect(0,0,9,256);g.filter='none';g.fillStyle='#808080';g.fillRect(0,0,9,256);
-  foldTex=new T.CanvasTexture(c);foldTex.wrapS=foldTex.wrapT=T.RepeatWrapping;return foldTex}
+  foldTex=new T.CanvasTexture(c);foldTex.wrapS=foldTex.wrapT=T.RepeatWrapping;foldTex.anisotropy=4;
+  const knit=new Image();knit.onload=()=>{g.save();g.globalCompositeOperation='multiply';g.globalAlpha=.26;g.drawImage(knit,0,0,256,256);g.restore();g.fillStyle='#808080';g.fillRect(0,0,9,256);foldTex.needsUpdate=true};knit.src='assets/fabric.webp';return foldTex}
 
 function txtTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;return t}
 
@@ -95,35 +96,43 @@ function makePlayer(o){
   const bones=BN.map(nm=>{const b=new T.Bone();b.name=nm;return b});
   BN.forEach((nm,i)=>{const[p,x,y,z]=BIND[nm];if(p){const q=BIND[p];bones[i].position.set(x-q[1],y-q[2],z-q[3]);bones[B[p]].add(bones[i])}else bones[i].position.set(x,y,z)});
   const root=new T.Group();root.add(bones[0]);root.updateMatrixWorld(true);
-  const body=new T.SkinnedMesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.82,bumpMap:folds(),bumpScale:.010}));
+  const body=new T.SkinnedMesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.91,bumpMap:folds(),bumpScale:.0045,envMapIntensity:.25}));
   body.castShadow=body.receiveShadow=true;body.frustumCulled=false;root.add(body);body.bind(new T.Skeleton(bones),new T.Matrix4());
   const add=(geo,mat,bone,x=0,y=0,z=0)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;bones[B[bone]].add(m);return m};
   const M=(c,r=.7,x={})=>new T.MeshStandardMaterial({color:col(c),roughness:r,...x});
   // head
   const skinM=M(SKIN[o.face],.62);
-  const headG=new T.Group();headG.position.set(0,.105,.012);bones[B.head].add(headG);
+  const headG=new T.Group();headG.position.set(0,.081,.009);bones[B.head].add(headG);
   const hAdd=(geo,mat,x=0,y=0,z=0)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;headG.add(m);return m};
-  hAdd(HEAD,new T.MeshStandardMaterial({map:faceTexture(o.face),roughness:.6}));
+  hAdd(HEAD,new T.MeshStandardMaterial({map:faceTexture(o.face),roughness:.79,envMapIntensity:.23}));
   for(const s of[1,-1]){const e=hAdd(new T.SphereGeometry(.026,12,10),skinM,s*.084,-.004,-.006);e.scale.set(.42,1.15,.8)}
   const hc=HAIR[o.face]||'#17110e',hairM=M(hc,.95);
   if(LONG.has(o.face)||o.face===6){const pony=hAdd(new T.CapsuleGeometry(.034,.20,6,12),hairM,0,-.10,-.112);pony.rotation.x=.22}
   if([0,3,13].includes(o.face)){const h=hAdd(new T.SphereGeometry(.118,22,16),hairM,0,-.02,-.05);h.scale.set(1.12,.95,.8)}
   const back=hAdd(new T.SphereGeometry(.101,24,16),hairM,0,-.004,-.022);back.scale.set(.9,1.08,.95);
-  const lidM=new T.MeshPhysicalMaterial({color:col(o.cap||o.jersey),roughness:.28,clearcoat:.8,clearcoatRoughness:.2}),capM=M(o.cap||o.jersey,.85);
+  const lidM=new T.MeshPhysicalMaterial({color:col(o.cap||o.jersey),roughness:.32,clearcoat:.75,clearcoatRoughness:.27,envMapIntensity:.85}),capM=M(o.cap||o.jersey,.85);
   const lid=o.helmet?lidM:capM,R=o.helmet?.124:.113;
   const dome=hAdd(new T.SphereGeometry(R,32,18,0,Math.PI*2,0,Math.PI*.53),lid,0,.032,-.008);dome.scale.set(.90,.98,1.04);if(o.helmet)dome.rotation.x=-.24;dome.material.side=T.DoubleSide;
   {const sh=new T.Shape();sh.absellipse(0,0,.092,.088,0,Math.PI,false);const br=new T.ExtrudeGeometry(sh,{depth:.006,bevelEnabled:true,bevelSize:.003,bevelThickness:.003,bevelSegments:2,curveSegments:20});br.rotateX(Math.PI/2);const m=hAdd(br,lid,0,.036,.082);m.rotation.x=.16}
   if(o.helmet){const flap=(s)=>{const e=hAdd(new T.SphereGeometry(.062,20,14),lidM,s*.079,-.018,.004);e.scale.set(.42,1.05,.86)};flap(o.lefty?-1:1);flap(o.lefty?1:-1)}
+  // Equipment details travel with the skeleton.
+  const seamM=M(o.trim||'#ffffff',.82,{envMapIntensity:.18});
+  const buckle=add(new T.BoxGeometry(.061,.034,.018),M('#9ca6ae',.42,{metalness:.7,envMapIntensity:.75}),'hips',0,.045,.137*k);
+  const buckleIn=add(new T.BoxGeometry(.039,.019,.020),M('#22262b',.7),'hips',0,.045,.143*k);buckle.castShadow=buckleIn.castShadow=false;
+  if(o.helmet){const logo=txtTex(128,128,(q,w,h)=>{q.fillStyle='#fff';q.font='900 91px Inter,Arial';q.textAlign='center';q.textBaseline='middle';q.fillText('D',w/2,h*.52)});const mark=hAdd(new T.PlaneGeometry(.049,.049),new T.MeshStandardMaterial({map:logo,transparent:true,roughness:.43,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}),0,.073,.102);mark.rotation.x=-.15;mark.castShadow=false}
   // hands (batting gloves) wrapped round a grip along local X
   const gm=o.gloves?M(o.gloves,.6):skinM;
   for(const h of['hL','hR']){const p=add(new T.SphereGeometry(.043,16,12),gm,h,0,-.05,0);p.scale.set(.98,1.02,.72);
     for(let i=0;i<4;i++){const f=add(new T.CapsuleGeometry(.0115,.042,4,8),gm,h,-.030+i*.020,-.085,.022);f.rotation.x=.75}
-    const th=add(new T.CapsuleGeometry(.0125,.035,4,8),gm,h,h==='hL'?-.036:.036,-.052,.030);th.rotation.x=.5}
+    const th=add(new T.CapsuleGeometry(.0125,.035,4,8),gm,h,h==='hL'?-.036:.036,-.052,.030);th.rotation.x=.5;
+    if(o.gloves){const cuff=add(new T.BoxGeometry(.059,.029,.047),M('#252b31',.7),h,0,-.016,0);cuff.castShadow=false}}
   if(o.mitt){const m=add(new T.SphereGeometry(.115,20,14),M('#7a4522',.75),o.lefty?'hR':'hL',0,-.10,.02);m.scale.set(1,1.15,.5)}
   // cleats
   const shoeM=M(o.shoe||'#15161a',.45),soleM=M('#f2f2f2',.6);
   for(const f of['ftL','ftR']){const u=add(new T.CapsuleGeometry(.046,.155,6,14),shoeM,f,0,-.036,.052);u.rotation.x=Math.PI/2;u.scale.set(1,1,.82);
-    const an=add(new T.SphereGeometry(.052,14,10),shoeM,f,0,-.012,-.004);an.scale.set(.9,1,1.15);const so=add(new T.BoxGeometry(.084,.016,.255),soleM,f,0,-.075,.050);so.castShadow=false}
+    const an=add(new T.SphereGeometry(.052,14,10),shoeM,f,0,-.012,-.004);an.scale.set(.9,1,1.15);const so=add(new T.BoxGeometry(.084,.016,.255),soleM,f,0,-.075,.050);so.castShadow=false;
+    for(let i=0;i<3;i++){const lace=add(new T.BoxGeometry(.061,.007,.009),soleM,f,0,.002,.03+i*.017);lace.castShadow=false}
+    const side=add(new T.BoxGeometry(.086,.011,.16),M(o.trim||'#fff',.72),f,0,-.065,.052);side.castShadow=false}
   // number, name and chest lettering
   const ltr=(o.trim||'#fff');
   const bt=txtTex(256,256,(q,w,h)=>{q.textAlign='center';q.fillStyle=ltr;q.font='700 50px Oswald,Impact,sans-serif';q.fillText((o.name||'').toUpperCase().slice(0,12),w/2,50,w-20);q.font='700 168px Oswald,Impact,sans-serif';q.lineWidth=10;q.strokeStyle='rgba(0,0,0,.45)';q.strokeText(o.num,w/2,218);q.fillText(o.num,w/2,218)});
@@ -174,3 +183,4 @@ function arm(P,s,target,pole,grip){ // grip: world direction the closed hand hol
 function shoulder(P,s,o){const b=P.b('u'+s);b.updateWorldMatrix(true,false);return(o||V()).setFromMatrixPosition(b.matrixWorld)}
 window.HRBody={makePlayer,applyPose,arm,shoulder,SKIN,FACE,col,txtTex,REACH:LU+LF};
 })();
+
