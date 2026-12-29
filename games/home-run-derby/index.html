@@ -134,6 +134,12 @@ details{margin:18px 0 8px;color:var(--muted);font-size:14px}summary{color:#fff;f
 
 #menu.preview #menuTop h1{font-size:clamp(29px,4.2vw,54px)}
 #menu.preview .brand{background:#0613216a;border-radius:8px;padding:8px 12px}
+/* Compact independent soundtrack and master sound toggles */
+.audioPrefs{display:flex;gap:8px;margin-bottom:10px}
+.audioPrefs button{flex:1;min-height:38px;border:1px solid #8ab0cd3f;background:#152a3f;border-radius:9px;font-weight:800;color:#dceafa;font-size:13px}
+.audioPrefs button[aria-pressed=false]{background:#061321;border-color:#8ab0cd27;color:#9aafc3}
+.audioPrefs button[aria-pressed=true]{border-color:#eaba6577;color:#f7d899}
+@media(max-height:520px){.audioPrefs{margin-bottom:6px;gap:6px}.audioPrefs button{min-height:32px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -169,7 +175,7 @@ details{margin:18px 0 8px;color:var(--muted);font-size:14px}summary{color:#fff;f
       <li>The top 3 home run totals move on, then the top 2 meet for the championship. Ties go to the longest homer.</li>
       <li>Add more people to pass one phone around. The computer fills the other spots.</li>
       <li>The camera button switches between behind the batter and the batter's eyes. On a keyboard, Space swings and the arrow keys aim.</li></ul></details>
-  </div><footer><button class="go" id="play">PLAY BALL</button></footer></div>
+  </div><footer><div class="audioPrefs" aria-label="Audio preferences"><button id="musicToggle" type="button" aria-pressed="true">Music: On</button><button id="soundToggle" type="button" aria-pressed="true">Sound: On</button></div><button class="go" id="play">PLAY BALL</button></footer></div>
 </div>
 
 <div id="ov" class="ov hidden"><div class="card" id="card"></div></div>
@@ -179,8 +185,10 @@ details{margin:18px 0 8px;color:var(--muted);font-size:14px}summary{color:#fff;f
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script>if(!window.THREE){const e=document.getElementById('err');e.classList.remove('hidden');e.textContent='The 3D engine could not load. Check your connection, then reload this page.'}</script>
 <script src="body.js?v=3"></script>
-<script src="game.js?v=3"></script>
+<script src="stadium-audio.js?v=1"></script>
+<script src="game.js?v=4"></script>
 <script src="../../update-check.js"></script>
 </body>
 </html>
+
 
