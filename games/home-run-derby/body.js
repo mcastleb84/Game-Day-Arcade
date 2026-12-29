@@ -21,7 +21,7 @@ function loft(out,secs,colour,weight,cloth,seg=22,sub=5){
   rings.push(secs[secs.length-1]);
   const base=out.pos.length/3,W=seg+1;
   rings.forEach(r=>{const[y,cx,cz,rx,rz]=r,c=colour(y),w=weight(y),cl=cloth(y);
-    for(let s=0;s<=seg;s++){const a=s/seg*Math.PI*2;out.pos.push(cx+Math.sin(a)*rx,y,cz+Math.cos(a)*rz);out.col.push(c.r,c.g,c.b);
+    for(let s=0;s<=seg;s++){const a=s/seg*Math.PI*2;out.pos.push(cx+Math.sin(a)*rx,y,cz+Math.cos(a)*rz);const seam=cl?1-.075*Math.pow(Math.max(0,-Math.cos(a*2)),28)-.025*Math.sin(y*46+Math.cos(a*4)*2)**2:1;out.col.push(c.r*seam,c.g*seam,c.b*seam);
       out.uv.push(cl?.04+s/seg*2:0,cl?y*2.4:0);
       const e=w.slice(0,4);while(e.length<4)e.push([0,0]);e.forEach(q=>{out.si.push(q[0]);out.sw.push(q[1])})}});
   const down=secs[0][0]>secs[secs.length-1][0];
@@ -37,6 +37,9 @@ function folds(){if(foldTex)return foldTex;const c=document.createElement('canva
   foldTex=new T.CanvasTexture(c);foldTex.wrapS=foldTex.wrapT=T.RepeatWrapping;foldTex.anisotropy=4;
   const knit=new Image();knit.onload=()=>{g.save();g.globalCompositeOperation='multiply';g.globalAlpha=.26;g.drawImage(knit,0,0,256,256);g.restore();g.fillStyle='#808080';g.fillRect(0,0,9,256);foldTex.needsUpdate=true};knit.src='assets/fabric.webp';return foldTex}
 
+let clothColor=null;
+function clothSurface(){if(clothColor)return clothColor;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,256,256);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;clothColor=t;
+const im=new Image();im.onload=()=>{g.drawImage(im,0,0,256,256);g.fillStyle='rgba(255,255,255,.66)';g.fillRect(0,0,256,256);g.fillStyle='#fff';g.fillRect(0,0,5,256);t.needsUpdate=true};im.src='assets/fabric.webp';return t}
 function txtTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;return t}
 
 function faceTexture(id){
@@ -81,7 +84,7 @@ function makePlayer(o){
     y=>y>1.522?skin:y>1.507?trim:y>1.035?jer:y>1.0?belt:pant,
     y=>{if(y>1.5){const t=ss(1.5,1.6,y);return[[B.chest,1-t],[B.neck,t]]}if(y>1.2){const t=ss(1.14,1.34,y);return[[B.spine,1-t],[B.chest,t]]}const t=ss(.98,1.16,y);return[[B.hips,1-t],[B.spine,t]]},y=>y<1.51,30);
   for(const s of[1,-1]){const U=s>0?B.uL:B.uR,Fo=s>0?B.fL:B.fR,Th=s>0?B.tL:B.tR,Sh=s>0?B.sL:B.sR,ax=s*.195,a=.96+.55*(k-1)*1.6;
-    loft(out,[[1.512,s*.15,-.004,.012,.012],[1.503,s*.165,-.004,.045,.05],[1.475,s*.183,-.002,.066*a,.070*a],[1.43,ax,0,.073*a,.076*a],[1.36,ax*1.01,0,.070*a,.074*a],[1.285,ax*1.02,0,.073*a,.076*a],[1.265,ax*1.02,0,.074*a,.077*a],[1.262,ax,0,.052*a,.056*a],[1.22,ax,.002,.049*a,.052*a],[1.165,ax,0,.041*a,.043*a],[1.11,ax,.003,.045*a,.047*a],[1.02,ax,.002,.037*a,.036*a],[.94,ax,0,.028,.025],[.90,ax,0,.028,.022]],
+    loft(out,[[1.512,s*.15,-.004,.012,.012],[1.503,s*.165,-.004,.045,.05],[1.475,s*.183,-.002,.059*a,.066*a],[1.43,ax,0,.066*a,.072*a],[1.36,ax*1.01,0,.068*a,.072*a],[1.285,ax*1.02,0,.073*a,.076*a],[1.265,ax*1.02,0,.074*a,.077*a],[1.262,ax,0,.052*a,.056*a],[1.22,ax,.002,.049*a,.052*a],[1.165,ax,0,.041*a,.043*a],[1.11,ax,.003,.045*a,.047*a],[1.02,ax,.002,.037*a,.036*a],[.94,ax,0,.028,.025],[.90,ax,0,.028,.022]],
       y=>y>1.283?jer:y>1.263?trim:skin,
       y=>{if(y>1.44){const t=ss(1.515,1.44,y)*.75+.25;return[[B.chest,1-t],[U,t]]}const t=ss(1.215,1.115,y);return[[U,1-t],[Fo,t]]},y=>y>1.263);
     const lx=s*.098,l=.97+.5*(k-1)*1.5;
@@ -96,7 +99,7 @@ function makePlayer(o){
   const bones=BN.map(nm=>{const b=new T.Bone();b.name=nm;return b});
   BN.forEach((nm,i)=>{const[p,x,y,z]=BIND[nm];if(p){const q=BIND[p];bones[i].position.set(x-q[1],y-q[2],z-q[3]);bones[B[p]].add(bones[i])}else bones[i].position.set(x,y,z)});
   const root=new T.Group();root.add(bones[0]);root.updateMatrixWorld(true);
-  const body=new T.SkinnedMesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.91,bumpMap:folds(),bumpScale:.0045,envMapIntensity:.25}));
+  const body=new T.SkinnedMesh(g,new T.MeshStandardMaterial({vertexColors:true,map:clothSurface(),roughness:.91,bumpMap:folds(),bumpScale:.0045,envMapIntensity:.25}));
   body.castShadow=body.receiveShadow=true;body.frustumCulled=false;root.add(body);body.bind(new T.Skeleton(bones),new T.Matrix4());
   const add=(geo,mat,bone,x=0,y=0,z=0)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;bones[B[bone]].add(m);return m};
   const M=(c,r=.7,x={})=>new T.MeshStandardMaterial({color:col(c),roughness:r,...x});
