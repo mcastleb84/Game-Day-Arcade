@@ -28,7 +28,7 @@ const save=()=>{try{localStorage.setItem('hrd',JSON.stringify(S))}catch(e){}};
 
 /* ---------- renderer ---------- */
 let R;try{R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){$('#err').classList.remove('hidden');$('#err').textContent='This browser could not start 3D graphics. Try a different browser or device.';return}
-let PR=Math.min(devicePixelRatio||1,2);R.setPixelRatio(PR);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.96;
+let PR=Math.min(devicePixelRatio||1,2);R.setPixelRatio(PR);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.90;
 $('#stage').appendChild(R.domElement);
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(46,1,.08,900);scene.fog=new T.Fog(0x536984,125,440);
 const std=(c,r=.8,x={})=>new T.MeshStandardMaterial({color:col(c),roughness:r,...x});
@@ -40,11 +40,11 @@ const add=(g,m,x=0,y=0,z=0,sh=true)=>{const o=new T.Mesh(g,m);o.position.set(x,y
  const n=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,u=a*a*(3-2*a),v=b*b*(3-2*b);return lerp(lerp(hash(i,j),hash(i+1,j),u),lerp(hash(i,j+1),hash(i+1,j+1),u),v)};
  const layers=(x,y)=>n(x*8,y*13)*.52+n(x*16,y*29)*.26+n(x*32,y*57)*.14+n(x*64,y*110)*.08;
  for(let y=0;y<h;y++){const v=y/h;for(let x=0;x<w;x++){const u=x/w;const i=(y*w+x)*4;const horizon=Math.exp(-(((v-.50)/.105)**2)),blue=clamp(v/.48,0,1);
- const shade=layers(u,v+.038*Math.sin(u*12.566)),cl=ss(.43,.72,shade)*ss(0,.18,v)*(1-ss(.44,.61,v));
+ const shade=layers(u,v+.038*Math.sin(u*12.566)),cl=ss(.36,.65,shade)*ss(0,.18,v)*(1-ss(.50,.67,v));
  const warm=horizon*(.37+.63*Math.pow(.5+.5*Math.cos((u-.75)*Math.PI*2),4)),sun=ss(.37,.81,v)*warm;
- im.data[i]=lerp(lerp(17,67,blue)+warm*72,41+sun*157,cl*.8);
- im.data[i+1]=lerp(lerp(35,81,blue)+warm*26,55+sun*67,cl*.8);
- im.data[i+2]=lerp(lerp(75,114,blue)+warm*9,91+sun*26,cl*.8);
+ im.data[i]=lerp(lerp(10,40,blue)+warm*70,20+sun*150,cl*.92);
+ im.data[i+1]=lerp(lerp(24,58,blue)+warm*28,32+sun*78,cl*.92);
+ im.data[i+2]=lerp(lerp(56,100,blue)+warm*13,65+sun*45,cl*.92);
  im.data[i+3]=255;}}
  ctx.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=2;
  const m=new T.Mesh(new T.SphereGeometry(700,40,32),new T.MeshBasicMaterial({map:t,side:T.BackSide,fog:false,toneMapped:false}));scene.add(m);
@@ -52,9 +52,9 @@ const add=(g,m,x=0,y=0,z=0,sh=true)=>{const o=new T.Mesh(g,m);o.position.set(x,y
  const reflect=c.cloneNode();reflect.width=w;reflect.height=h;const rc=reflect.getContext('2d');rc.drawImage(c,0,0);
  for(let i=0;i<6;i++){const x=(i+.5)*w/6,y=h*.42;const q=rc.createRadialGradient(x,y,2,x,y,31);q.addColorStop(0,'rgba(255,251,233,1)');q.addColorStop(.25,'rgba(255,251,233,.85)');q.addColorStop(1,'rgba(255,251,233,0)');rc.fillStyle=q;rc.fillRect(x-32,y-32,64,64);rc.fillStyle='#fffbe9';rc.fillRect(x-9,y-3,18,6)}
  const env=new T.CanvasTexture(reflect);env.encoding=T.sRGBEncoding;env.mapping=T.EquirectangularReflectionMapping;scene.environment=env}
-scene.add(new T.HemisphereLight(0xc6d8f7,0x526049,.59));
-const key=new T.DirectionalLight(0xfff4e6,1.85);key.position.set(-16,29,15);key.castShadow=true;const smz=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?1024:2048;key.shadow.mapSize.set(smz,smz);Object.assign(key.shadow.camera,{left:-7,right:7,top:13,bottom:-13,near:5,far:80});key.shadow.bias=-.00022;key.shadow.normalBias=.016;key.shadow.radius=2;key.target.position.set(0,0,-7);scene.add(key,key.target);
-const rim=new T.DirectionalLight(0xb8d7ff,1.2);rim.position.set(34,27,-46);scene.add(rim);
+scene.add(new T.HemisphereLight(0xc6d8f7,0x526049,.49));
+const key=new T.DirectionalLight(0xfff4e6,1.65);key.position.set(-16,29,15);key.castShadow=true;const smz=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?1024:2048;key.shadow.mapSize.set(smz,smz);Object.assign(key.shadow.camera,{left:-7,right:7,top:13,bottom:-13,near:5,far:80});key.shadow.bias=-.00022;key.shadow.normalBias=.016;key.shadow.radius=2;key.target.position.set(0,0,-7);scene.add(key,key.target);
+const rim=new T.DirectionalLight(0xb8d7ff,.95);rim.position.set(34,27,-46);scene.add(rim);
 const fill=new T.DirectionalLight(0xffecd3,.33);fill.position.set(27,12,9);scene.add(fill);
 
 /* ---------- photographic materials ---------- */
@@ -66,7 +66,7 @@ const POLE=Math.PI/4,WALL=2.6;
 const fence=a=>{a=Math.abs(a);return a<=POLE?122-23*Math.pow(a/POLE,1.7):20+79*Math.exp(-(a-POLE)*2.6)};
 const ang=p=>Math.atan2(p.x,-p.z),rad=p=>Math.hypot(p.x,p.z);
 const white=std('#f3f3ee',.6),noTex=new T.DataTexture(new Uint8Array([90,140,60,255]),1,1);noTex.needsUpdate=true;
-{const m=new T.MeshStandardMaterial({roughness:.97,map:noTex,envMapIntensity:.18});
+{const m=new T.MeshStandardMaterial({roughness:.97,map:noTex,envMapIntensity:.10});
  new T.TextureLoader().load('assets/grass.webp',t=>{t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.MirroredRepeatWrapping;t.anisotropy=8;m.map=t;m.needsUpdate=true});
  m.onBeforeCompile=s=>{s.uniforms.uClay={value:dirtMap};s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW=vec2(position.x,-position.y);');
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
@@ -77,10 +77,10 @@ float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i
 float bx(vec2 p,vec2 c,vec2 b){vec2 d=abs(p-c)-b;return max(d.x,d.y);}`)
   .replace('#include <map_fragment>',`
 vec2 p=vW;float r=length(p),a=abs(atan(p.x,-p.y)),px=max(fwidth(p.x),fwidth(p.y));
-vec3 g1=texture2D(map,p/1.05).rgb,g2=texture2D(map,p/7.5+.37).rgb;vec3 grass=mix(g1,g2,.18)*vec3(.75,1.04,.82);
-float band=smoothstep(.45,.51,fract((p.x+p.y*.43)/12.5));grass*=mix(.72,1.23,band);grass*=.92+.14*ns(p*.22);
+vec3 g1=texture2D(map,p/1.05).rgb,g2=texture2D(map,p/7.5+.37).rgb;vec3 grass=mix(g1,g2,.18)*vec3(.48,.72,.50);
+float band=smoothstep(.45,.51,fract((p.x+p.y*.43)/12.5));grass*=mix(.83,1.13,band);grass*=.92+.14*ns(p*.22);
 float n=ns(p*1.3)*.5+ns(p*7.)*.3+ns(p*31.)*.2;vec3 dirt=mix(vec3(.17,.074,.033),vec3(.31,.125,.060),n);
-vec3 clay=texture2D(uClay,p/1.6).rgb;dirt=mix(dirt,clay*.82,.80);
+vec3 clay=texture2D(uClay,p/1.6).rgb;dirt=mix(dirt,clay*.54,.77);
 float fr=a<=.7854?122.-23.*pow(a/.7854,1.7):20.+79.*exp(-(a-.7854)*2.6);
 vec2 q=vec2(p.x-p.y,-p.x-p.y)*.70711; // along the two foul lines
 float arc=29.5-length(p-vec2(0.,-18.4));float fairD=min(q.x,q.y)+1.2;float inf=min(arc,fairD);
@@ -418,7 +418,7 @@ function frame(ts){requestAnimationFrame(frame);const raw=(ts-last)/1000*tScale;
   if(callT>0&&(callT-=dt)<=0)$('#call').classList.remove('on');if(bubT>0&&(bubT-=dt)<=0)$('#bubble').classList.remove('on');
   const crowdClose=mode==='cut'&&cut&&(cut.kind!=='champ'||(cut.t>4&&cut.t<8.4));
  if(closeFans)closeFans.visible=!!crowdClose;nearRail.forEach(o=>o.visible=!!crowdClose);lowerSeats.visible=!crowdClose;
- camera(dt);R.render(scene,cam)}
+ camera(dt);if(mode!=='menu'||$('#menu').classList.contains('preview')||fr<3)R.render(scene,cam)}
 function size(){const w=innerWidth,h=innerHeight;tall=h>w;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();snap=true}
 addEventListener('resize',size);size();
 
