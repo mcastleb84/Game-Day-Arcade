@@ -119,3 +119,120 @@ html[data-remaster="slide-puzzle"] .tray.solved .tile[style*="background-image"]
 }
 html[data-remaster="spot-the-difference"] .pair{align-items:center;justify-content:center}
 html[data-remaster="spot-the-difference"] .pic>svg{width:100%;height:100%;display:block}
+
+/* Cinematic tabletop edition — material depth without transforming game hitboxes. */
+html:is([data-remaster="spades"],[data-remaster="bid-whist"]) .fieldwrap {
+  border:1px solid #bb915658;
+  box-shadow:0 17px 32px #000b,0 3px 0 #392617,0 5px 0 #170c07,inset 0 1px 0 #ead5b335;
+}
+html:is([data-remaster="spades"],[data-remaster="bid-whist"]) .bug{
+  background:linear-gradient(165deg,#322220,#101b1a 65%);
+  border-color:#8c754f;box-shadow:0 6px 0 #080c0b,0 10px 24px #0009,inset 0 1px 0 #eac59544;
+}
+html:is([data-remaster="spades"],[data-remaster="bid-whist"]) .bidgrid button:not(.on):not(:disabled){
+  background:linear-gradient(155deg,#4e3830,#1c2825 85%);box-shadow:inset 0 1px 0 #f4e1bd44,0 3px 0 #0a1010;
+}
+html:is([data-remaster="spades"],[data-remaster="bid-whist"]) .panel,html:is([data-remaster="spades"],[data-remaster="bid-whist"]) .intro{
+  background:linear-gradient(155deg,rgba(20,27,23,.97),rgba(16,20,24,.97)),url("art/real/cinema-walnut.webp") center/cover;
+}
+html:is([data-remaster="word-search"],[data-remaster="crossword"],[data-remaster="slide-puzzle"],[data-remaster="word-match"],[data-remaster="word-memory"],[data-remaster="word-scramble"],[data-remaster="spot-the-difference"],[data-remaster="prime-suspect"]) .board{
+  border-color:#c9ac7b68;background:linear-gradient(152deg,#35404c,#17212e 52%,#101822);
+  box-shadow:0 4px 0 #080b12,0 8px 16px #0008,inset 0 1px 0 #f9e5bb44;
+}
+html[data-remaster="slide-puzzle"] .tray{
+  background:linear-gradient(155deg,#170e08a0,#190d08cb),url("art/real/cinema-walnut.webp") center/cover;
+  border-color:#b38b5b;box-shadow:inset 0 0 0 3px #231810,inset 0 0 10px #000,0 6px 0 #28160f,0 9px 0 #130b07,0 14px 25px #000a;
+}
+html[data-remaster="slide-puzzle"] .tile[style*="background-image"]{
+  border:1px solid #f6e5cf9e!important;border-radius:5px;
+  box-shadow:inset 0 2px 2px #ffffff6a,inset -2px -3px 4px #0005,0 3px 0 #503d2a,0 5px 5px #0008;
+  transition:left .16s cubic-bezier(.2,.75,.32,1),top .16s cubic-bezier(.2,.75,.32,1),box-shadow .15s;
+}
+html[data-remaster="slide-puzzle"] .tile[style*="background-image"]::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(135deg,#fff3,transparent 34%,transparent 70%,#0004);
+}
+html[data-remaster="slide-puzzle"] .tile.home[style*="background-image"]{
+  border-color:#8bf7c7!important;box-shadow:inset 0 1px 2px #fff6,0 3px 0 #205b43,0 4px 6px #0008,0 0 6px #48eec55e;
+}
+html[data-remaster="slide-puzzle"] .tile:active{box-shadow:inset 0 2px 6px #0007,0 1px 0 #342416}
+html[data-remaster="word-search"] #c{
+  box-shadow:0 4px 0 #0a1525,0 8px 0 #231710,0 12px 25px #0009,0 0 0 2px #d8bb8368;
+}
+html[data-remaster="word-search"] .words span{
+  background:linear-gradient(150deg,#30466c,#15243f);box-shadow:inset 0 1px 0 #d3e4ff3d,0 2px 0 #0a1527;
+}
+html[data-remaster="word-search"] .words span.found{background:linear-gradient(#20634a,#123c32);box-shadow:inset 0 1px 3px #0006}
+html[data-remaster="crossword"] .grid{
+  background:linear-gradient(#160e0b8a,#160e0bc2),url("art/real/cinema-walnut.webp") center/cover;
+  box-shadow:0 5px 0 #3e2715,0 8px 0 #160c06,0 13px 22px #0008,inset 0 1px 0 #dfb279;
+}
+html[data-remaster="crossword"] .sq.on{
+  border-radius:12%;background:linear-gradient(145deg,#fff7e7,#e5d5bc 72%,#c4ac84);color:#202024;
+  border-color:#594326;box-shadow:inset 0 1px 0 #fff,inset -1px -3px 2px #6f5b3d42,0 1px 1px #0009;
+}
+html[data-remaster="crossword"] .sq.word{background:linear-gradient(145deg,#dff6f4,#8dd2d1)}
+html[data-remaster="crossword"] .sq.cur{background:linear-gradient(145deg,#f9ffe6,#a8f0bb);outline:2px solid #247b65;outline-offset:-2px}
+html[data-remaster="crossword"] .sq .l{text-shadow:0 1px 0 #fff8}
+html[data-remaster="crossword"] .kb button{box-shadow:inset 0 1px 0 #eefcff55,0 3px 0 #0a101d,0 4px 5px #0006;transition:box-shadow .12s}
+html[data-remaster="crossword"] .kb button:active{box-shadow:inset 0 2px 4px #0008}
+html[data-remaster="word-memory"] .play{
+  background:radial-gradient(ellipse at 38% 20%,#51426545,transparent 60%),linear-gradient(135deg,#192135dc,#11151be0);
+  box-shadow:inset 0 1px 0 #eccaaa25,inset 0 0 14px #0006,0 7px 0 #17121b,0 14px 25px #0008;border-radius:18px;border:1px solid #c2a6d04d;
+}
+html[data-remaster="word-memory"] .study span,html[data-remaster="word-memory"] .pick button{
+  background:linear-gradient(145deg,#5c426e,#2c234d 58%,#191b33);box-shadow:inset 0 2px 0 #fff3,inset 0 -2px 2px #0003,0 4px 0 #130b24,0 6px 9px #0008;
+  text-shadow:0 2px 2px #0005;
+}
+html[data-remaster="word-memory"] .pick button.hit{background:linear-gradient(145deg,#4eac80,#146949);box-shadow:inset 0 2px 0 #adffd36b,0 3px 0 #0c3728}
+html[data-remaster="word-memory"] .pick button.miss{background:linear-gradient(145deg,#874a62,#54233c)}
+html[data-remaster="word-memory"] .pick button:active:enabled{box-shadow:inset 0 2px 4px #0008}
+html[data-remaster="word-match"] .wrapc{
+  border-radius:16px;background:radial-gradient(ellipse at 50% 18%,#47665449,#071b17b0 70%),url("art/real/cinema-felt.webp") center/320px;
+  box-shadow:0 5px 0 #332113,0 8px 0 #120b07,0 15px 26px #0008,inset 0 0 12px #0009;border:1px solid #bd996954;
+}
+html[data-remaster="word-match"] .card{perspective:850px}
+html[data-remaster="word-match"] .card .in{transition:transform .42s cubic-bezier(.2,.72,.21,1)}
+html[data-remaster="word-match"] .card .f{border-radius:9px}
+html[data-remaster="word-match"] .card .cb{
+  background:radial-gradient(ellipse at 15% 5%,#a291ca88,transparent 65%),repeating-linear-gradient(45deg,#523d8a 0 4px,#3a2c6d 4px 8px);
+  border:1px solid #f2d4a3aa;box-shadow:inset 0 0 0 3px #241a44,inset 0 0 0 4px #e3caa466,inset 0 2px 0 #fff6,0 4px 0 #231830,0 6px 7px #0009;
+}
+html[data-remaster="word-match"] .card .cb::after{color:#ffdfac;font-size:clamp(22px,6vw,36px);text-shadow:0 2px 1px #342037,0 0 12px #fff4}
+html[data-remaster="word-match"] .card .front{background:linear-gradient(145deg,#fff9ea 3%,#e4d8be 68%,#c7b18d);color:#282232;box-shadow:inset 0 2px 0 #fff,inset 0 -3px 0 #a38e6b4d,0 4px 0 #68543c,0 6px 8px #0007}
+html[data-remaster="word-match"] .card.done .front{background:linear-gradient(145deg,#d5ffe2,#5ac99b);box-shadow:inset 0 2px 0 #fff9,0 3px 0 #1e7259}
+html[data-remaster="word-match"] .card.bad .front{background:linear-gradient(145deg,#e5899d,#8e294c)}
+html[data-remaster="word-scramble"] .wheel{
+  background:radial-gradient(ellipse at 35% 18%,#fcf6e6,#d5c3a6 62%,#9b7d58 99%);
+  box-shadow:inset 0 3px 0 #fff9,inset 0 -6px 5px #60462660,0 7px 0 #634828,0 12px 23px #0008;
+}
+html[data-remaster="word-scramble"] .ltr{
+  background:radial-gradient(circle at 34% 23%,#fffdf1,#e4d4b5 68%,#b1a27d);
+  color:#39291d;box-shadow:inset 0 1px 1px #fff,inset 0 -2px 1px #725b3a37,0 3px 0 #8a7254,0 5px 7px #0005;
+}
+html[data-remaster="word-scramble"] .ltr.sel{
+  background:radial-gradient(circle at 30% 20%,#fdd9a7,var(--acc) 64%);color:white;box-shadow:0 2px 0 #7b492e,0 4px 8px #0005;
+}
+html[data-remaster="word-scramble"] .sq{
+  background:linear-gradient(145deg,#f9f1da,#d7c4a3);box-shadow:inset 0 2px 0 #fff9,0 3px 0 #8b755c,0 5px 7px #0005;
+}
+html[data-remaster="word-scramble"] .sq.on{background:linear-gradient(150deg,#ffedc3,var(--acc));box-shadow:inset 0 2px 0 #fff6,0 3px 0 #754525;color:#241c13}
+html[data-remaster="word-scramble"] .sq.show{color:#b72231}
+html[data-remaster="spot-the-difference"] .pic,html[data-remaster="prime-suspect"] .poster>svg{
+  box-shadow:0 3px 0 #624b31,0 6px 0 #22190f,0 12px 20px #0009,inset 0 1px 0 #ffe4b6;
+  border:2px solid #b99c70;
+}
+html[data-remaster="home-invasion"] .intro{
+  background:linear-gradient(180deg,#07141be8,#0b1017f5 78%),url("art/real/cinema-invasion.webp") center/cover;
+}
+html[data-remaster="home-invasion"] .intro .in{
+  text-shadow:0 2px 3px #0005;
+}
+html[data-remaster="home-invasion"] #view{image-rendering:auto}
+html[data-remaster="lobby"] :is(.hero-slide[href*="home-invasion"] .hart,.art[href*="home-invasion"]){background:url("art/real/cinema-invasion.webp") center/cover}
+html[data-remaster="lobby"] :is(.hero-slide[href*="home-invasion"] .hart,.art[href*="home-invasion"]) svg{visibility:hidden}
+html[data-remaster="lobby"] .art[href*="bid-whist"]{background:url("art/cards.webp") center/cover}
+html[data-remaster="lobby"] .art[href*="bid-whist"] svg{visibility:hidden}
+@media (prefers-reduced-motion:reduce){
+  html[data-remaster="slide-puzzle"] .tile,html[data-remaster="word-match"] .card .in,html[data-remaster="word-scramble"] .ltr{transition:none!important}
+}

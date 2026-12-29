@@ -31,12 +31,24 @@
   function person(ctx,pp,x,y,u,turn,talking,clock){const idx=chars.indexOf(pp.name);if(idx<0)return false;const im=image('person-'+idx);if(!ready(im))return false;
     const h=4.2*u,w=h*im.naturalWidth/im.naturalHeight,bob=talking?Math.sin(clock*.009)*u*.04:0;
     ctx.save();ctx.translate(x+turn*u*.1,y+bob);ctx.drawImage(im,-w/2,-1.35*u,w,h);ctx.restore();return true;}
-  function cardReady(pp){const i=chars.indexOf(pp.name);return i>=0&&ready(image('card-'+i));}
-  function cardPlayer(ctx,pp,x,y,u,home,talking,clock){
-    if(!cardReady(pp))return false;
-    const im=image('card-'+chars.indexOf(pp.name)),top=y-1.35*u,h=home.y+.4*u-top,w=h*im.naturalWidth/im.naturalHeight;
-    const bob=talking?Math.sin(clock*.009)*u*.018:0;
-    ctx.save();ctx.drawImage(im,home.x-w/2,top+bob,w,h);ctx.restore();return true;
+  function cardSprite(pp){const i=chars.indexOf(pp.name);if(i<0)return null;const cinematic=image('cinema-card-'+i);return ready(cinematic)?cinematic:ready(image('card-'+i))?image('card-'+i):null;}
+  function cardReady(pp){return !!cardSprite(pp);}
+  function cardPlayer(ctx,pp,x,y,u,home,talking,clock,reach){
+    const im=cardSprite(pp);if(!im)return false;
+    const cinematic=im===image('cinema-card-'+chars.indexOf(pp.name));
+    const top=y-1.35*u,h=home.y+.4*u-top,w=Math.min(5.2*u,h*im.naturalWidth/im.naturalHeight);
+    const motion=matchMedia('(prefers-reduced-motion: reduce)').matches?0:1;
+    const phase=clock*.003+chars.indexOf(pp.name),bob=motion*(Math.sin(phase)*u*.024+(talking?Math.sin(clock*.014)*u*.035:0));
+    const lean=motion&&reach?Math.sign(reach.x-home.x)*reach.a*u*.17:0;
+    ctx.save();
+    if(cinematic){
+      const shadow=ctx.createRadialGradient(home.x,home.y+.38*u,0,home.x,home.y+.38*u,w*.6);
+      shadow.addColorStop(0,'rgba(0,0,0,.44)');shadow.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=shadow;ctx.beginPath();ctx.ellipse(home.x,home.y+.38*u,w*.55,u*.28,0,0,Math.PI*2);ctx.fill();
+    }
+    ctx.translate(home.x+lean,home.y+.4*u);
+    ctx.scale(1,1+bob/h);ctx.drawImage(im,-w/2,-h,w,h);
+    ctx.restore();return true;
   }
   function arm(ctx,skin,start,end,u,flip=false){
     const n=parseInt(skin.slice(1),16),lum=.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255);
@@ -56,7 +68,7 @@
   if(game==='soccer'||game==='last-bowl'||game==='long-bomb'){
     const sport=game==='soccer'?'soccer':'football';for(let i=0;i<4;i++){image(sport+'-'+i);image(sport+'-back-'+i);}image('material-0');
   }
-  if(game==='spades'||game==='bid-whist'){for(let i=0;i<9;i++){image('person-'+i);image('card-'+i);}for(let i=0;i<4;i++)image('arm-'+i);}
+  if(game==='spades'||game==='bid-whist'){for(let i=0;i<9;i++){image('person-'+i);image('card-'+i);image('cinema-card-'+i);}image('cinema-lounge');image('cinema-felt');image('cinema-walnut');for(let i=0;i<4;i++)image('arm-'+i);}
   if(game==='behind-the-bar'){for(let i=0;i<chars.length;i++)image('person-'+i);}
 
 })();

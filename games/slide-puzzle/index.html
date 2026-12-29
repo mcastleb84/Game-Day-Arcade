@@ -20,7 +20,7 @@
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&display=swap">
 <link rel="stylesheet" href="../../theme.css">
-<link rel="stylesheet" href="../../remaster.css?v=3">
+<link rel="stylesheet" href="../../remaster.css?v=5">
 </head>
 <body>
 <div class="app">
@@ -87,7 +87,7 @@ let tiles=[],cell=0,gap=0;
 function build(){
   const tray=$('tray');tray.innerHTML='';tray.classList.remove('solved');tiles=[];
   for(let v=1;v<n*n;v++){const t=document.createElement('div');t.className='tile';t.textContent=v;t.dataset.v=v;t.setAttribute('role','gridcell');tray.appendChild(t);tiles[v]=t;}
-  const picture=['material-6','material-7','material-8','scene-0','scene-1','scene-2','scene-3'][(K.level-1)%7];
+  const picture=GDReal.scene(SCENES[(K.level-1)%SCENES.length],K.level)||['material-6','material-7','material-8','scene-0','scene-1','scene-2','scene-3'][(K.level-1)%7];
   for(let v=1;v<n*n;v++){const t=tiles[v],r=Math.floor((v-1)/n),c=(v-1)%n;
     t.style.backgroundImage='url("'+GDReal.url(picture)+'")';t.style.backgroundSize=(n*100)+'% '+(n*100)+'%';
     t.style.backgroundPosition=(c/(n-1)*100)+'% '+(r/(n-1)*100)+'%';t.style.textShadow='0 1px 4px #000,0 0 6px #000';t.style.color='#fff';}

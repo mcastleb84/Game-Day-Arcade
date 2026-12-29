@@ -312,15 +312,18 @@ function backPattern(){
 }
 function drawBack(x,y,w,rot,shadow){
   const h=w*1.4;ctx.save();ctx.translate(x,y);ctx.rotate(rot||0);
+  ctx.fillStyle='#b3a593';rr(-w/2,-h/2+w*.035,w,h,w*.09);ctx.fill();
   if(shadow){ctx.shadowColor='rgba(0,0,0,.4)';ctx.shadowBlur=w*.12;ctx.shadowOffsetY=w*.04;}
   ctx.fillStyle='#f6f2ea';rr(-w/2,-h/2,w,h,w*.09);ctx.fill();ctx.shadowColor='transparent';
   ctx.fillStyle=backPattern();rr(-w/2+w*.07,-h/2+w*.07,w*.86,h-w*.14,w*.06);ctx.fill();
-  ctx.strokeStyle='rgba(242,179,61,.6)';ctx.lineWidth=Math.max(1,w*.02);ctx.stroke();
+  ctx.strokeStyle='rgba(242,179,61,.85)';ctx.lineWidth=Math.max(1,w*.02);ctx.stroke();
+  const gloss=ctx.createLinearGradient(-w/2,-h/2,w/2,h/2);gloss.addColorStop(0,'rgba(255,255,255,.28)');gloss.addColorStop(.38,'rgba(255,255,255,0)');gloss.addColorStop(1,'rgba(0,0,0,.16)');ctx.fillStyle=gloss;rr(-w/2,-h/2,w,h,w*.09);ctx.fill();
   ctx.restore();
 }
 function drawFace(x,y,w,rot,c,o){
   o=o||{};const h=w*1.4;ctx.save();ctx.translate(x,y);ctx.rotate(rot||0);
-  ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=w*.14;ctx.shadowOffsetY=w*.05;
+  ctx.fillStyle='#b5aa93';rr(-w/2,-h/2+w*.038,w,h,w*.09);ctx.fill();
+  ctx.shadowColor='rgba(0,0,0,.52)';ctx.shadowBlur=w*.14;ctx.shadowOffsetY=w*.07;
   {const paper=ctx.createLinearGradient(-w/2,-h/2,w/2,h/2);paper.addColorStop(0,'#ffffff');paper.addColorStop(.55,'#faf1e0');paper.addColorStop(1,'#dfd4bf');ctx.fillStyle=paper;}rr(-w/2,-h/2,w,h,w*.09);ctx.fill();ctx.shadowColor='transparent';
   ctx.strokeStyle=o.sel?'#f2b33d':'rgba(0,0,0,.25)';ctx.lineWidth=o.sel?Math.max(2.5,w*.05):1;ctx.stroke();
   const col=isRed(c)?'#c4213a':'#17171c';ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='middle';
@@ -339,6 +342,9 @@ function drawFace(x,y,w,rot,c,o){
       ctx.font=`${w*.22}px serif`;ctx.fillText(SYM[c.s],w*.12,h*.2);
     }else{ctx.font=`${w*(c.r===14?.62:.5)}px serif`;ctx.fillText(SYM[c.s],w*.1,h*.07);}
   }
+  // Opposite corner index and subtle laminated paper highlight, without obscuring the hand's left index.
+  if(c.s!=='J'){ctx.save();ctx.rotate(Math.PI);ctx.fillStyle=col;ctx.font=`700 ${w*.27}px "Barlow Condensed",Arial,sans-serif`;ctx.fillText(RL(c.r),-w*.31,-h*.36);ctx.font=`${w*.2}px serif`;ctx.fillText(SYM[c.s],-w*.31,-h*.18);ctx.restore();}
+  ctx.save();ctx.globalAlpha=.14;const coat=ctx.createLinearGradient(-w/2,-h/2,w/2,h/2);coat.addColorStop(0,'#fff');coat.addColorStop(.5,'rgba(255,255,255,0)');coat.addColorStop(1,'#71604d');ctx.fillStyle=coat;rr(-w/2,-h/2,w,h,w*.09);ctx.fill();ctx.restore();
   if(o.dim){ctx.fillStyle='rgba(10,20,15,.45)';rr(-w/2,-h/2,w,h,w*.09);ctx.fill();}
   if(o.glow){ctx.strokeStyle='rgba(242,179,61,.9)';ctx.lineWidth=2;rr(-w/2,-h/2,w,h,w*.09);ctx.stroke();}
   ctx.restore();
@@ -394,6 +400,13 @@ function reachTo(seat,to){if(seat===0)return;S.reach[seat]={t0:clk,dur:520*FAST,
 function drawRoom(){
   const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#201724');g.addColorStop(.4,'#422928');g.addColorStop(1,'#120e18');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   GDReal.texture(ctx,"material-3",0,0,W,L.fy,Math.max(120,W*.45),.65,"soft-light");
+  // New rendered lounge replaces the procedural wall once loaded.
+  if(GDReal.photo(ctx,'cinema-lounge',0,0,W,L.fy,1)){
+    const shade=ctx.createLinearGradient(0,0,0,L.fy);
+    shade.addColorStop(0,'rgba(12,9,18,.12)');shade.addColorStop(1,'rgba(12,9,18,.45)');
+    ctx.fillStyle=shade;ctx.fillRect(0,0,W,L.fy);
+    return;
+  }
   // wood paneling on the wall
   ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=1;for(let x=-10;x<W;x+=W/7){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,L.fy);ctx.stroke();}
   ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(0,L.fy*.62,W,3);
@@ -414,14 +427,22 @@ function drawTable(){
   ctx.save();tablePath();
   ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=u;ctx.fillStyle='#4a2a14';ctx.fill();ctx.shadowColor='transparent';
   ctx.lineWidth=u*.55;const wg=ctx.createLinearGradient(0,L.fy,0,H);wg.addColorStop(0,'#7a4a24');wg.addColorStop(1,'#3d220f');ctx.strokeStyle=wg;ctx.stroke();
-  ctx.clip();
+  tablePath();ctx.clip();
   const fg=ctx.createRadialGradient(W/2,L.cy,u,W/2,L.cy,Math.max(W,H)*.75);fg.addColorStop(0,GAME==='whist'?'#386c66':'#328a5c');fg.addColorStop(.45,GAME==='whist'?'#204f4d':'#1c6546');fg.addColorStop(1,'#0b271e');
   ctx.fillStyle=fg;ctx.fillRect(0,0,W,H);
-  GDReal.texture(ctx,"material-5",0,0,W,H,Math.max(110,W*.3),.88,"overlay");
+  if(!GDReal.texture(ctx,'cinema-felt',0,L.fy,W,H-L.fy,Math.max(170,W*.48),.68,'soft-light'))
+    GDReal.texture(ctx,"material-5",0,0,W,H,Math.max(110,W*.3),.88,"overlay");
+  // Inline felt stitching follows the perspective edge rather than the screen.
+  ctx.save();ctx.strokeStyle='rgba(244,213,164,.36)';ctx.setLineDash([Math.max(2,u*.14),Math.max(2,u*.12)]);ctx.lineWidth=Math.max(1,u*.045);
+  ctx.beginPath();ctx.moveTo(L.table.fxl+u*1.45,L.fy+u*.45);ctx.lineTo(L.table.fxr-u*1.45,L.fy+u*.45);ctx.stroke();ctx.restore();
   // lamp light pool
   const lg=ctx.createRadialGradient(W/2,L.cy-u,0,W/2,L.cy,Math.max(W,H)*.5);lg.addColorStop(0,'rgba(255,240,190,.16)');lg.addColorStop(1,'rgba(255,240,190,0)');ctx.fillStyle=lg;ctx.fillRect(0,0,W,H);
   ctx.restore();
-  ctx.save();tablePath();ctx.lineWidth=2;ctx.strokeStyle='rgba(255,220,160,.25)';ctx.stroke();ctx.restore();
+  ctx.save();tablePath();ctx.lineWidth=u*.34;ctx.strokeStyle='#351b10';ctx.stroke();
+  ctx.lineWidth=u*.25;const rail=ctx.createLinearGradient(0,L.fy,0,H);rail.addColorStop(0,'#b47a43');rail.addColorStop(.32,'#80502b');rail.addColorStop(1,'#371d13');ctx.strokeStyle=rail;ctx.stroke();
+  const wood=GDReal.image('cinema-walnut');if(GDReal.ready(wood)){const pat=ctx.createPattern(wood,'repeat');if(pat){if(pat.setTransform)pat.setTransform(new DOMMatrix().scale(Math.max(100,W*.38)/wood.naturalWidth));ctx.globalAlpha=.72;ctx.strokeStyle=pat;ctx.stroke();ctx.globalAlpha=1;}}
+  ctx.lineWidth=Math.max(1,u*.045);ctx.strokeStyle='#f7c78488';ctx.stroke();
+  ctx.restore();
 }
 function drawBubble(seat){
   const b=S.say[seat];if(!b||clk>b.until)return;
@@ -470,7 +491,7 @@ function draw(){
   // arms, hands and held cards
   for(const s of [2,1,3]){const sp=L.seat[s],pp=seatPeople[s];if(!pp)continue;
     let reach=null;const r=S.reach[s];if(r){const p=(clk-r.t0)/r.dur;if(p>=1)S.reach[s]=null;else reach={...r,a:Math.sin(Math.PI*clamp(p,0,1))};}
-    const integrated=GDReal.cardPlayer(ctx,pp,sp.x,sp.y,u*sp.s,sp.home,!!(S.say[s]&&clk<S.say[s].until),clk);
+    const integrated=GDReal.cardPlayer(ctx,pp,sp.x,sp.y,u*sp.s,sp.home,!!(S.say[s]&&clk<S.say[s].until),clk,reach);
     drawArms(pp,sp.x,sp.y,u*sp.s,sp.home,reach,S.shown[s],s===1?.25:s===3?-.25:0,integrated);}
   // cards on the table
   for(const t of S.trick){const p=L.spot[t.seat];drawFace(p.x,p.y,L.cw,t.rot,t.c,{glow:S.winGlow===t});}
@@ -478,7 +499,10 @@ function draw(){
   // flying cards
   for(const f of S.flies){const p=clamp((clk-f.t0)/f.dur,0,1),e=1-Math.pow(1-p,3);
     const x=lerp(f.x0,f.x1,e),y=lerp(f.y0,f.y1,e),w=lerp(f.w0,f.w1,e),r=lerp(f.r0||0,f.r1||0,e);
-    if(f.face)drawFace(x,y,w,r,f.card);else drawBack(x,y,w,r,true);}
+    // A little lift and roll during the existing deal animation; endpoints and timing stay unchanged.
+    const lift=reduce?0:Math.sin(Math.PI*p)*u*.55;
+    ctx.save();ctx.translate(x,y-lift);ctx.scale(1,reduce?1:1-.13*Math.sin(Math.PI*p));
+    if(f.face)drawFace(0,0,w,r,f.card);else drawBack(0,0,w,r,true);ctx.restore();}
   // your hand
   const rects=handRects();
   rects.forEach(rc=>{const dim=S.mode==='play'&&S.turn===0&&!S.legal.has(rc.c.id);drawFace(rc.x,rc.y,L.hw,rc.rot,rc.c,{dim,sel:S.sel.has(rc.c.id)});});
