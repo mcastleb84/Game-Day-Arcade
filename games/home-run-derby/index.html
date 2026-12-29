@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a1020">
+<title>Home Run Derby</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#fff;--muted:#b7c2d8;--panel:rgba(9,14,28,.86);--line:rgba(255,255,255,.14);--gold:#ffc94a;--red:#e5383b;--navy:#0a1020;--green:#29b765}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--navy);overflow:hidden;font:500 15px/1.4 Inter,system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button,input{font:inherit;color:inherit}button{border:0;cursor:pointer;background:none}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #6db3ff;outline-offset:2px}
+.hidden{display:none!important}
+#stage{position:fixed;inset:0;touch-action:none}#stage canvas{display:block;width:100%;height:100%}
+h1,h2,h3,.disp{font-family:Oswald,Impact,sans-serif;font-weight:700;margin:0}
+
+/* in-game */
+#bug{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;right:114px;max-width:430px;background:var(--panel);border-radius:14px;overflow:hidden;pointer-events:none}
+#bug .r1{display:flex;align-items:center;gap:10px;padding:8px 12px 6px 8px}
+.pic{width:42px;height:42px;border-radius:50%;background:#33415e center 12%/108% no-repeat;flex:none;border:2px solid var(--gold)}
+#bug .nm{flex:1;overflow:hidden}#bug .nm b{display:block;font:700 18px/1.15 Oswald,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bug .nm span{font-size:12px;color:var(--muted);white-space:nowrap}
+#bug .hr{text-align:right;font:700 34px/1 Oswald,sans-serif;color:var(--gold)}#bug .hr small{display:block;font:700 10px/1.2 Inter;color:var(--muted)}
+#pips{display:flex;gap:3px;padding:0 12px 9px}#pips i{flex:1;height:7px;border-radius:3px;background:rgba(255,255,255,.18)}
+#pips i.h{background:var(--gold)}#pips i.o{background:#5d6a86}#pips i.now{background:#fff}
+.sq{position:fixed;top:max(10px,env(safe-area-inset-top));width:46px;height:46px;border-radius:13px;background:var(--panel);display:grid;place-items:center}
+.sq svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#pauseBtn{right:10px}#camBtn{right:62px}
+#need{position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 88px);left:10px;background:var(--panel);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;color:var(--muted);pointer-events:none}#need b{color:#fff}
+#call{position:fixed;left:0;right:0;top:25%;text-align:center;font:700 clamp(38px,12vw,84px)/1 Oswald,sans-serif;text-shadow:0 4px 18px rgba(0,0,0,.65);opacity:0;transform:scale(.8);transition:opacity .16s,transform .2s;pointer-events:none;padding:0 12px}
+#call.on{opacity:1;transform:none}#call.gold{color:var(--gold)}#call small{display:block;font:700 17px/1.4 Inter;color:#fff;margin-top:6px}
+#ctl{position:fixed;left:0;right:0;bottom:0;padding:12px 16px max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#hint{font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 5px #000;text-align:center}
+#swing{pointer-events:auto;width:min(420px,100%);height:86px;border-radius:22px;font:700 32px Oswald,sans-serif;letter-spacing:.03em;background:linear-gradient(#f0494b,#bf2025);box-shadow:0 6px 0 #7d1015,0 14px 26px rgba(0,0,0,.45);touch-action:none}
+#swing:active,#swing.dn{transform:translateY(4px);box-shadow:0 2px 0 #7d1015}
+#skip{pointer-events:auto;min-height:50px;padding:0 26px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-weight:700}
+#bubble{position:fixed;left:50%;top:15%;transform:translate(-50%,8px) scale(.9);max-width:min(86vw,430px);background:#fff;color:#111a30;border-radius:22px;padding:14px 20px;font:700 clamp(20px,6vw,28px)/1.2 Oswald,sans-serif;text-align:center;opacity:0;transition:.22s;pointer-events:none;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+#bubble.on{opacity:1;transform:translate(-50%,0)}
+#bubble::after{content:"";position:absolute;left:50%;bottom:-15px;border:9px solid transparent;border-top-color:#fff;border-bottom:0;border-width:16px 11px 0;margin-left:-11px}
+
+/* menu sheet */
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none}
+#menuTop{position:absolute;top:max(12px,env(safe-area-inset-top));left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-start}
+#menuTop a{pointer-events:auto;color:#fff;text-decoration:none;font-weight:700;background:var(--panel);border-radius:12px;padding:11px 14px;font-size:14px}
+#menuTop h1{font-size:30px;line-height:.98;text-shadow:0 3px 14px rgba(0,0,0,.7)}#menuTop h1 em{font-style:normal;color:var(--gold);display:block}
+.sheet{pointer-events:auto;background:linear-gradient(#121a30,#0a1020);border-radius:24px 24px 0 0;max-height:63%;display:flex;flex-direction:column;box-shadow:0 -14px 50px rgba(0,0,0,.5);width:100%;max-width:620px;margin:0 auto}
+.scroll{overflow:auto;padding:16px 16px 6px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sheet footer{padding:10px 16px max(14px,env(safe-area-inset-bottom))}
+.lab{font-weight:700;font-size:13px;color:var(--muted);margin:16px 0 7px}.lab:first-child{margin-top:0}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:3px 16px}.row::-webkit-scrollbar{display:none}
+.tab{flex:none;min-height:44px;padding:0 15px;border-radius:12px;background:rgba(255,255,255,.08);font-weight:700;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tab.on{background:#fff;color:var(--navy)}.tab.add{color:var(--gold)}
+#name{width:100%;height:50px;border-radius:13px;border:1.5px solid var(--line);background:rgba(255,255,255,.07);padding:0 14px;font-size:18px;font-weight:700;user-select:text;-webkit-user-select:text}
+#name::placeholder{color:#8693af}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.type{text-align:left;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.07);border:2px solid transparent}
+.type.on{border-color:var(--gold);background:rgba(255,201,74,.13)}
+.type b{display:block;font:700 17px/1.2 Oswald,sans-serif}.type span{display:block;font-size:12px;color:var(--muted);line-height:1.3;margin:2px 0 6px;min-height:31px}
+.bar{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--muted)}.bar u{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.14);text-decoration:none;overflow:hidden}.bar u i{display:block;height:100%;background:var(--gold)}.bar em{font-style:normal;width:47px}
+.face{flex:none;width:62px;height:62px;border-radius:50%;background:#33415e center 10%/110% no-repeat;border:3px solid transparent}.face.on{border-color:var(--gold)}
+.sw{flex:none;width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.2)}.sw.on{border-color:#fff;box-shadow:0 0 0 3px var(--gold)}
+.seg{display:flex;background:rgba(255,255,255,.07);border-radius:13px;padding:3px;gap:3px}.seg button{flex:1;min-height:44px;border-radius:10px;font-weight:700;color:var(--muted);font-size:14px;padding:0 4px}.seg button.on{background:#fff;color:var(--navy)}
+.go{width:100%;min-height:58px;border-radius:16px;font:700 23px Oswald,sans-serif;background:linear-gradient(#ffd66b,#f5b01e);color:#231600;box-shadow:0 5px 0 #a8700a}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 #a8700a}
+.ghost{width:100%;min-height:50px;border-radius:14px;background:rgba(255,255,255,.09);font-weight:700;margin-top:10px;display:grid;place-items:center;color:#fff;text-decoration:none}
+.rm{color:#ff9ca0;font-weight:700;min-height:44px}
+details{margin:18px 0 8px;color:var(--muted);font-size:14px}summary{color:#fff;font-weight:700;min-height:44px;display:flex;align-items:center;cursor:pointer}details li{margin:5px 0}details ul{margin:0;padding-left:18px}
+
+/* cards */
+.ov{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px 14px max(16px,env(safe-area-inset-bottom));background:linear-gradient(rgba(5,8,18,.05),rgba(5,8,18,.8))}
+.card{width:min(460px,100%);max-height:100%;overflow:auto;background:linear-gradient(#141d36f5,#0a1020fa);border-radius:22px;padding:18px 16px;box-shadow:0 20px 60px rgba(0,0,0,.55)}
+.card h2{font-size:31px;line-height:1.05}.card p{color:var(--muted);margin:6px 0 14px}.card p b{color:#fff}
+.bd{list-style:none;margin:12px 0 14px;padding:0}
+.bd li{display:flex;align-items:center;gap:10px;padding:5px 10px 5px 6px;border-radius:11px;margin-bottom:3px;background:rgba(255,255,255,.05)}
+.bd li.in{background:rgba(41,183,101,.2)}.bd li.me{box-shadow:inset 0 0 0 2px var(--gold)}.bd li.out{opacity:.62}
+.bd .rk{width:20px;text-align:center;font:700 16px Oswald,sans-serif;color:var(--muted)}.bd .pic{width:32px;height:32px;border-width:0}
+.bd .n{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bd .lg{font-size:12px;color:var(--muted);white-space:nowrap}.bd .s{font:700 21px/1 Oswald,sans-serif;min-width:27px;text-align:right}
+.bd .cut{background:none;padding:2px 8px;font-size:12px;font-weight:700;color:var(--green);justify-content:center}
+#err{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:30px;background:var(--navy)}
+@media(min-width:900px) and (min-height:560px){#menu{align-items:flex-end}.sheet{border-radius:24px 0 0 24px;max-height:100%;height:100%;width:430px;margin:0}#menuTop{right:460px}.ov{align-items:center}}
+@media(max-height:520px){#swing{height:60px;width:200px;margin-left:auto}#ctl{align-items:flex-end}.sheet{max-height:100%;width:56%;margin:0 0 0 auto;border-radius:20px 0 0 0;height:100%}#menuTop{right:58%;flex-direction:column;gap:10px}#call{top:16%;font-size:44px}}
+@media(prefers-reduced-motion:reduce){#call,#bubble{transition:none}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+
+<div id="hud" class="hidden">
+  <div id="bug"><div class="r1"><div class="pic" id="hPic"></div><div class="nm"><b id="hName"></b><span id="hRound"></span></div><div class="hr"><span id="hHR">0</span><small>HOMERS</small></div></div><div id="pips"></div></div>
+  <div id="need"></div>
+  <button class="sq" id="camBtn" aria-label="Change camera view"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
+  <button class="sq" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <div id="ctl"><div id="hint"></div><button id="swing">SWING</button><button id="skip" class="hidden">Skip to the result</button></div>
+</div>
+<div id="call" role="status"></div>
+<div id="bubble" role="status"></div>
+
+<div id="menu">
+  <div id="menuTop"><h1>HOME RUN<em>DERBY</em></h1><a href="../../index.html#baseball">‹ Arcade</a></div>
+  <div class="sheet"><div class="scroll">
+    <div class="lab">Who's playing</div><div class="row" id="tabs"></div>
+    <div class="lab"><label for="name">Name</label></div><input id="name" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Type a name">
+    <div class="lab">Type of player</div><div class="types" id="types"></div>
+    <div class="lab">Look</div><div class="row" id="faces"></div>
+    <div class="lab">Jersey</div><div class="row" id="jerseys"></div>
+    <div class="lab">Bats</div><div class="seg" id="bats"><button data-v="R">Right-handed</button><button data-v="L">Left-handed</button></div>
+    <div class="lab">Players in the derby</div><div class="seg" id="field"><button data-v="5">5</button><button data-v="7">7</button><button data-v="9">9</button></div>
+    <div class="lab">Difficulty</div><div class="seg" id="diff"><button data-v="easy">Easy</button><button data-v="medium">Medium</button><button data-v="hard">Hard</button><button data-v="xhard">Extra Hard</button></div>
+    <button class="rm hidden" id="rm">Remove this player</button>
+    <details><summary>How to play</summary><ul>
+      <li>Everybody gets 20 balls each round. Tap SWING just as the ball reaches the plate.</li>
+      <li>On Easy, timing is all you need. On harder levels, drag on the field to move your aim circle onto the ball.</li>
+      <li>Swing early to pull it, late to go the other way. A pitch you let go by still uses a ball.</li>
+      <li>The top 3 home run totals move on, then the top 2 meet for the championship. Ties go to the longest homer.</li>
+      <li>Add more people to pass one phone around. The computer fills the other spots.</li>
+      <li>The camera button switches between behind the batter and the batter's eyes. On a keyboard, Space swings and the arrow keys aim.</li></ul></details>
+  </div><footer><button class="go" id="play">PLAY BALL</button></footer></div>
+</div>
+
+<div id="ov" class="ov hidden"><div class="card" id="card"></div></div>
+<div id="err" class="hidden"></div>
+
+<script src="../real-visuals.js?v=6"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>if(!window.THREE){const e=document.getElementById('err');e.classList.remove('hidden');e.textContent='The 3D engine could not load. Check your connection, then reload this page.'}</script>
+<script src="body.js?v=1"></script>
+<script src="game.js?v=1"></script>
+<script src="../../update-check.js"></script>
+</body>
+</html>
