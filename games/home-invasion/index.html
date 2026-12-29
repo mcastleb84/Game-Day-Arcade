@@ -129,7 +129,7 @@ button.big:focus-visible{outline:3px solid #5aa8ff;outline-offset:2px}
   </div>
 </div>
 
-<script src="../real-visuals.js?v=7"></script>
+<script src="../real-visuals.js?v=8"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -343,7 +343,7 @@ function renderPose(look,pose,weapon){
 // You, seen from behind once you've been bitten — same clothes as the arms in first person
 const ME={skin:'#a8734e',shirt:'#2b3a4a',pants:'#2a3b5c',shoes:'#1a1a1a',hair:'#140d09',head:'fade',hat:'#1a1a1a',beard:false,hoodie:false};
 const MEF={};
-function meFrame(pose){return MEF[pose]||(MEF[pose]=pose[0]==='b'?renderBack(ME,pose):renderPose(ME,pose,'handgun'));}
+function meFrame(pose){return (pose[0]==='b'?cinematicBack(pose):cinematicEnemy({id:0,weapon:'handgun'},pose))||MEF[pose]||(MEF[pose]=pose[0]==='b'?renderBack(ME,pose):renderPose(ME,pose,'handgun'));}
 function renderBack(L,pose){
   const c=mk(240,240),g=c.getContext('2d');g.scale(1.5,1.5);
   const tk=pose==='bturn0'?.45:pose==='bturn1'?.8:1,Z=tk>=1,skin=mix(L.skin,'#8aa86e',tk*.8),shirt=Z?shade(L.shirt,-.15):L.shirt;
@@ -447,8 +447,8 @@ const TEXDEF={
 };
 const TEXN=Object.keys(TEXDEF),TX={};
 TEXN.forEach((n,i)=>TX[n]=tex(TEXDEF[n],i*977+13));
-const REALTEX={wood:'cinema-walnut',grass:'material-0',brick:'cinema-brick',paper:'cinema-plaster',asphalt:'cinema-asphalt',concrete:'cinema-concrete',conc:'cinema-concrete',ktile:'cinema-tile',carpet:'cinema-carpet',walk:'cinema-concrete'};
-for(const [n,name] of Object.entries(REALTEX)){const im=GDReal.image(name);const apply=()=>{const c=mk(TS,TS),g=c.getContext('2d');g.drawImage(im,0,0,TS,TS);TX[n]=new Uint32Array(g.getImageData(0,0,TS,TS).data.buffer);};if(GDReal.ready(im))apply();else im.addEventListener('load',apply,{once:true});}
+const REALTEX={wood:'cinema-walnut',grass:'material-0',brick:'cinema-brick',paper:'cinema-plaster',asphalt:'cinema-asphalt',concrete:'cinema-concrete',conc:'cinema-concrete',ktile:'cinema-tile',carpet:'cinema-carpet',walk:'cinema-concrete',door:'cinema-door',window:'cinema-window',kitchen:'cinema-kitchen',fence:'cinema-fence',ceil:'cinema-plaster'};
+for(const [n,name] of Object.entries(REALTEX)){if(!TEXN.includes(n))continue;const im=GDReal.image(name);const apply=()=>{const c=mk(TS,TS),g=c.getContext('2d');g.drawImage(im,0,0,TS,TS);TX[n]=new Uint32Array(g.getImageData(0,0,TS,TS).data.buffer);};if(GDReal.ready(im))apply();else im.addEventListener('load',apply,{once:true});}
 const WALLCH={'#':'brick','W':'paper','K':'kitchen','O':'window','F':'door','B':'door','H':'fence','X':'crate','C':'concrete','Z':'shutter'};
 const FLOORCH={'.':'wood',':':'carpet',',':'ktile',';':'grass','=':'asphalt','-':'walk','_':'conc'};
 const OUTDOOR={grass:1,asphalt:1,walk:1};
@@ -618,6 +618,17 @@ function makeEnemy(x,y,weapon){
 // used by the existing raycaster. Cache each pose; the simulation and hit regions are unchanged.
 const CINEMA_INVADERS=Array.from({length:6},(_,i)=>GDReal.image('cinema-invader-'+i));
 const cinemaFrames=new Map();
+const CINEMA_BACK=Array.from({length:4},(_,i)=>GDReal.image('cinema-back-'+i));
+function cinematicBack(pose){
+  const i=pose==='bwalk0'?1:pose==='bwalk1'?2:pose==='batk'?3:0,im=CINEMA_BACK[i];
+  if(!GDReal.ready(im))return null;
+  const key='back-'+pose;if(cinemaFrames.has(key))return cinemaFrames.get(key);
+  const c=mk(240,240),g=c.getContext('2d'),h=204,w=Math.min(132,h*im.naturalWidth/im.naturalHeight);
+  g.translate(120,234);
+  if(pose==='bturn0'||pose==='bturn1')g.rotate(pose==='bturn0'?-.10:.12);
+  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(im,-w/2,-h,w,h);
+  cinemaFrames.set(key,c);return c;
+}
 function cinematicEnemy(e,pose){
   const zombie=pose[0]==='z'||pose==='turn0'||pose==='turn1';
   const idx=zombie?(pose==='zatk'?5:pose==='zwalk1'||pose==='turn1'?4:3):(e.id%3);
@@ -1062,6 +1073,16 @@ function mb(g,x1,y1,x2,y2,w1,w2,f){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||
   const gr=g.createLinearGradient(mx-nx*w/2,my-ny*w/2,mx+nx*w/2,my+ny*w/2);gr.addColorStop(0,shade(f,-.5));gr.addColorStop(.2,shade(f,.3));gr.addColorStop(.38,f);gr.addColorStop(.8,shade(f,-.25));gr.addColorStop(1,shade(f,-.6));
   beam(g,x1,y1,x2,y2,w1,w2,gr);}
 const fpc=document.createElement('canvas'),fctx=fpc.getContext('2d');let shells=[],fpLast=0;
+const FP_ART={fists:['cinema-fp-0',335],claws:['cinema-fp-2',335]};
+for(const a of Object.values(FP_ART))GDReal.image(a[0]);
+function cinematicFP(g,w,atk,ft,rate){
+  const spec=FP_ART[w];if(!spec)return false;
+  const im=GDReal.image(spec[0]);if(!GDReal.ready(im))return false;
+  const h=spec[1],width=h*im.naturalWidth/im.naturalHeight*1.18,side=P.punch>.5?-1:1;
+  g.translate(side*atk*28,-atk*72);g.rotate(side*atk*.07);
+  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  g.drawImage(im,-width/2,-h+20,width,h);return true;
+}
 const EJECT={handgun:[175,-250,1],shotgun:[300,-60,2],rifle:[285,-120,1],ak:[300,-95,1]};
 function ejectShell(w){const e=EJECT[w];if(!e)return;shells.push({w,x:e[0],y:e[1],vx:rnd(500,800),vy:rnd(-750,-550),r:Math.random()*6,vr:rnd(-18,18),t:0});if(shells.length>14)shells.shift();}
 function drawFP(gpu){
@@ -1077,7 +1098,11 @@ function drawFP(gpu){
   const dieDrop=(P.state==='dying'?clamp(P.dieT/1,0,1)*600:0)+P.tp*800;
   g.save();g.translate(DW/2+(bx+P.swX)*S,DH+(by+P.swY+lower+dieDrop+P.recoil*26)*S);g.scale(S,S);
   const veins=()=>{};
-  switch(w){
+  // The new transparent rendered first-person sprites follow the same weapon switch,
+  // walk-bob, recoil, attack and room-light transforms as the former drawing.
+  g.save();
+  const rendered=cinematicFP(g,w,atk,ft,rate);g.restore();
+  if(!rendered)switch(w){
   case'fists':{const L=P.punch>.5;const lx=L?lerp(-250,-60,atk):-250,ly=L?lerp(-60,-200,atk):-60,rx=!L?lerp(250,60,atk):250,ry=!L?lerp(-60,-200,atk):-60;
     mb(g,-460,140,lx,ly+30,150,110,SLEEVE);mb(g,460,140,rx,ry+30,150,110,SLEEVE);fist(g,lx,ly,L?1-atk*.2:1,skin);fist(g,rx,ry,!L?1-atk*.2:1,skin);break;}
   case'knife':{const hx=lerp(250,90,atk),hy=lerp(-70,-210,atk);mb(g,440,120,hx+20,hy+40,160,110,SLEEVE);
@@ -1287,7 +1312,7 @@ void main(){
   gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_T,gl.REPEAT);
   const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D_ARRAY,an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   // Reload selected high-resolution albedo layers after local photos decode.
-  for(const [n,name] of Object.entries(REALTEX)){const im=GDReal.image(name);const apply=()=>{const c=mk(TR,TR),g=c.getContext('2d');g.drawImage(im,0,0,TR,TR);const d=g.getImageData(0,0,TR,TR).data;gl.bindTexture(gl.TEXTURE_2D_ARRAY,arr);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,TEXN.indexOf(n),TR,TR,1,gl.RGBA,gl.UNSIGNED_BYTE,d);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);};if(GDReal.ready(im))apply();else im.addEventListener('load',apply,{once:true});}
+  for(const [n,name] of Object.entries(REALTEX)){if(!TEXN.includes(n))continue;const im=GDReal.image(name);const apply=()=>{const c=mk(TR,TR),g=c.getContext('2d');g.drawImage(im,0,0,TR,TR);const d=g.getImageData(0,0,TR,TR).data;gl.bindTexture(gl.TEXTURE_2D_ARRAY,arr);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,TEXN.indexOf(n),TR,TR,1,gl.RGBA,gl.UNSIGNED_BYTE,d);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);};if(GDReal.ready(im))apply();else im.addEventListener('load',apply,{once:true});}
   const SPEC={wood:.35,carpet:0,ktile:.7,grass:.04,asphalt:.3,walk:.1,conc:.18,ceil:0,ceilw:.25,brick:.06,paper:.05,kitchen:.45,window:.9,door:.2,fence:.04,crate:.05,concrete:.1,shutter:.5};
   const specArr=new Float32Array(24);TEXN.forEach((n,i)=>specArr[i]=SPEC[n]||0);
   // map texture
