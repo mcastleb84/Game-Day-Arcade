@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100f12">
+<title>Classic Pool | Game Day Arcade</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0e1116;--panel:#191f26;--line:#323b43;--text:#f5f1e5;--muted:#a6b1b7;--gold:#f4ce86;--green:#56d4aa}
+html{background:var(--bg);min-height:100%;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#30302a 0,#131a20 42%,#0b0e13 100%);color:var(--text);min-height:100dvh}
+button,a,select,input{font:inherit;touch-action:manipulation}
+button,select{cursor:pointer}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #8de9d3;outline-offset:3px}
+[hidden]{display:none!important}
+.game{max-width:940px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:grid;gap:12px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.back{color:#c4cbd1;text-decoration:none;font-weight:700;font-size:14px;padding:10px 0}
+.logo{font-weight:950;letter-spacing:.08em;text-transform:uppercase;font-size:clamp(18px,4.2vw,28px);color:#f6e0aa;text-align:center;line-height:1}
+.logo small{display:block;color:#aeb8be;font-weight:650;letter-spacing:.2em;font-size:10px;margin-top:6px}
+.iconbtn{background:#242c34;color:#f5f1e5;border:1px solid #45515b;border-radius:9px;padding:9px 12px;font-weight:700;min-height:40px;font-size:14px}
+.scoreboard{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.player{background:linear-gradient(150deg,#283139,#191f24);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0;line-height:1.25;transition:border-color .2s,box-shadow .2s}
+.player.active{border-color:#e1bd74;box-shadow:0 0 14px #dcb06725,inset 0 0 18px #d8af4610}
+.player-head{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:800;font-size:15px}
+.badge{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--gold);font-weight:650}
+.group{font-size:12px;color:var(--muted);margin-top:3px}
+.tray{display:flex;gap:4px;min-height:20px;align-items:center;margin-top:7px;flex-wrap:wrap}
+.mini{width:19px;height:19px;border:1px solid #fff4;border-radius:50%;display:grid;place-items:center;box-shadow:inset -2px -3px 4px #0006,0 1px 2px #0008;background:radial-gradient(circle at 32% 25%,#ffffff8c,transparent 45%),var(--ball);font-size:9px;color:#141414;font-weight:900;line-height:1}
+.mini.stripe{background:radial-gradient(circle at 32% 25%,#ffffff8c,transparent 45%),linear-gradient(#eee 20%,var(--ball) 20% 80%,#eee 80%)}
+.mini span{background:#f7f3e7;border-radius:50%;min-width:10px;height:10px;display:grid;place-items:center}
+.mini.gone{opacity:.22}
+.status{background:#10191c;border:1px solid #304840;border-radius:10px;padding:9px 12px;font-size:14px;line-height:1.3;min-height:37px;text-align:center;color:#d1eedf}
+.arena{display:grid;justify-items:center;gap:10px;min-width:0}
+.table-wrap{position:relative;width:min(100%,450px);margin:0 auto}
+canvas{display:block;width:100%;height:auto;aspect-ratio:448/808;touch-action:none;cursor:crosshair;border-radius:14px;filter:drop-shadow(0 15px 17px #0009)}
+.controls{width:100%;display:grid;gap:10px}
+.controlrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}
+.powerbox{background:#1a2227;border:1px solid var(--line);border-radius:11px;padding:10px 12px;min-width:0}
+.powerlabel{display:flex;justify-content:space-between;align-items:center;color:#cbd2d3;font-size:13px;font-weight:700}
+#power{display:block;width:100%;height:24px;margin:5px 0 0;accent-color:#edc47f}
+.shoot{background:linear-gradient(135deg,#f9d99c,#d99a43);color:#211a11;border:0;border-radius:11px;font-weight:950;font-size:21px;letter-spacing:.06em;padding:17px 22px;min-height:55px;box-shadow:0 5px 18px #c58b3240}
+.shoot:disabled{background:#323a40;color:#a3acb0;box-shadow:none;cursor:default}
+.aimrow{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.aimrow button{flex:1;min-height:44px}
+.aimrow button:disabled{opacity:.4}
+.hint{font-size:13px;line-height:1.4;color:var(--muted);text-align:center;margin:0}
+.settings{background:#181f27;border:1px solid var(--line);border-radius:12px;padding:12px}
+.settings summary{font-weight:750;font-size:14px;cursor:pointer;color:#d9dfdf}
+.settings p,.settings li{font-size:14px;color:#c2c9cc;line-height:1.5}
+.shade{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:18px;background:#06090dd9;backdrop-filter:blur(7px)}
+.modal{width:min(100%,420px);max-height:90dvh;overflow:auto;background:linear-gradient(145deg,#283139,#13191f);border:1px solid #53605f;border-radius:18px;box-shadow:0 24px 75px #0009;padding:22px;display:grid;gap:14px}
+.modal h1,.modal h2{font-weight:900;line-height:1.05;letter-spacing:-.03em;font-size:30px;margin:0;color:var(--gold)}
+.modal p{margin:0;font-size:15px;line-height:1.4;color:#c6cece}
+.modal label{display:grid;gap:7px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;font-weight:750;color:#cbd2d4}
+.modal select{width:100%;padding:12px;background:#10161b;border:1px solid #52605e;color:#edf0e8;border-radius:8px;font-size:16px}
+.modal .shoot{width:100%}
+.modal .sub{font-size:13px;text-align:center;color:#c7ccc8}
+.modal .winicon{font-size:46px;line-height:1}
+@media(min-width:760px){.arena{grid-template-columns:minmax(0,1fr) minmax(230px,310px);align-items:start;gap:24px}.table-wrap{width:min(100%,450px,calc((100dvh - 240px)*.5545))}.controls{position:sticky;top:16px}.scoreboard{gap:16px}.controlrow{grid-template-columns:1fr}.shoot{width:100%}.hint{text-align:left}}
+@media(max-width:759px){.table-wrap{width:min(100%,450px,calc(max(400px,100dvh - 315px)*.5545))}.game{gap:8px}.arena{gap:8px}.controls{gap:7px}.top .logo small{display:none}.tray{margin-top:4px}.player{padding:8px 10px}}
+
+/* Traditional wide table, with a larger upright option for phones. */
+.game.wide{max-width:1000px}
+.game.wide .arena{display:flex;flex-direction:column;align-items:center;gap:12px}
+.game.wide .table-wrap{width:min(100%,900px,calc(max(195px,100dvh - 375px)*1.804))}
+.game.wide canvas{aspect-ratio:808/448}
+.game.wide .controls{position:static;max-width:900px;grid-template-columns:minmax(190px,1fr) minmax(260px,1fr);gap:10px}
+.game.wide .controlrow{grid-template-columns:1fr auto}
+.game.wide .shoot{width:auto}
+.game.wide .hint{grid-column:1/-1;text-align:center}
+.game.wide .settings{grid-column:1/-1}
+@media(max-width:630px){
+ .game.wide .controls{grid-template-columns:1fr}
+ .game.wide .table-wrap{width:100%}
+ .game.wide .aimrow button{font-size:13px;padding:9px 7px}
+ .game .logo small{display:block;letter-spacing:.09em}
+ .game:not(.wide) .table-wrap{width:min(100%,450px,calc(max(360px,100dvh - 325px)*.5545))}
+}
+@media(min-width:631px) and (max-height:550px){.game.wide .table-wrap{width:min(100%,750px);}.game.wide .arena{gap:8px}}
+</style>
+</head>
+<body>
+<main class="game" id="game">
+ <header class="top"><a class="back" href="../../index.html#pool">‹ Arcade</a><div class="logo">Classic Pool<small>16 balls · Game Day Arcade</small></div><button class="iconbtn" id="new">New game</button></header>
+ <section class="scoreboard" aria-label="Players">
+  <div class="player" id="p0"><div class="player-head"><span id="name0">You</span><span class="badge" id="badge0">Turn</span></div><div class="group" id="group0">0 points</div><div class="tray" id="tray0"></div></div>
+  <div class="player" id="p1"><div class="player-head"><span id="name1">CPU</span><span class="badge" id="badge1"></span></div><div class="group" id="group1">0 points</div><div class="tray" id="tray1"></div></div>
+ </section>
+ <div class="status" id="status" role="status" aria-live="polite">Rack is ready.</div>
+ <section class="arena">
+  <div class="table-wrap"><canvas id="table" width="896" height="1616" tabindex="0" aria-label="Pool table. Tap or drag to aim. Arrow keys fine tune the aim, then press Space to shoot."></canvas></div>
+  <div class="controls">
+   <div class="controlrow"><div class="powerbox"><div class="powerlabel"><label for="power">SHOT POWER</label><span id="powerRead">75%</span></div><input type="range" id="power" min="8" max="100" value="75" aria-label="Shot power"></div><button id="shoot" class="shoot">SHOOT</button></div>
+   <div class="aimrow"><button class="iconbtn" id="left" aria-label="Aim slightly left">− Aim</button><button class="iconbtn" id="right" aria-label="Aim slightly right">Aim +</button><button class="iconbtn" id="view">Upright view</button><button class="iconbtn" id="sound" aria-pressed="true">Sound on</button></div>
+   <p class="hint" id="hint">Tap or drag anywhere on the table to aim. Set the power, then shoot.</p>
+   <details class="settings"><summary>How to play</summary><p>There are 16 balls: 15 numbered balls and one white cue ball. Pocket any numbered ball for one point. There are no solids or stripes assignments and the 8-ball counts like any other ball. Keep shooting when you score; a missed shot passes the turn.</p><p>A scratch, no contact, or no pocket or rail after contact is a foul. Balls pocketed on a foul are returned to the table, and the next player can place the cue ball. The player with the most points after all 15 balls are pocketed wins. In practice, clear all 15 balls yourself.</p><p>Use the wide table for the traditional layout or upright view for larger balls on a phone. Tap or drag the felt to aim, adjust power, and press Shoot.</p></details>
+  </div>
+ </section>
+</main>
+<div class="shade" id="setup" hidden>
+ <div class="modal" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+  <h1 id="setupTitle">Classic Pool</h1><p>A classic 16-ball table. Pocket any numbered ball to score a point.</p>
+  <label>Game mode<select id="mode"><option value="cpu">You vs. Computer</option><option value="local">Two players · same device</option><option value="practice">Practice · solo</option></select></label>
+  <label id="levelLabel">Computer difficulty<select id="level"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>
+  <button class="shoot" id="start">Break the rack</button><button class="iconbtn" id="continue" hidden>Continue current game</button><p class="sub" id="record">Your wins: 0</p>
+ </div>
+</div>
+<div class="shade" id="result" hidden>
+ <div class="modal" role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="winicon">🎱</div><h2 id="resultTitle">You win!</h2><p id="resultText"></p><button id="rematch" class="shoot">New rack</button><button id="change" class="iconbtn">Change game mode</button><a href="../../index.html#pool" class="back">Return to arcade</a></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const c=$('table'),ctx=c.getContext('2d'),W=360,H=720,R=10.7,M=44,CW=W+2*M,CH=H+2*M;
+const P=[{x:0,y:0},{x:W,y:0},{x:0,y:H/2},{x:W,y:H/2},{x:0,y:H},{x:W,y:H}];
+const colors=['#eae6d8','#eac33c','#2869c6','#d83237','#6c3aa2','#ec852b','#2b9560','#873229','#18191b','#eac33c','#2869c6','#d83237','#6c3aa2','#ec852b','#2b9560','#873229'];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const storage={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},remove(k){try{localStorage.removeItem(k)}catch(e){}}};
+let balls=[],turn=0,points=[[],[]],wide=storage.get('classic-pool-view',true),mode='cpu',level='medium',phase='idle',breaking=true,angle=-Math.PI/2,power=75,shot=null,placing=false,finished=false,winner=null,message='',wins=storage.get('classic-pool-wins',0),soundOn=storage.get('classic-pool-sound',true),cpuAt=0,cueTime=0,cueOrigin=null,last=0,acc=0,quiet=0,aimDragging=false,paused=false;
+let audioCtx=null,lastClick=0;
+const cue=()=>balls.find(b=>b.n===0),live=()=>balls.filter(b=>!b.out);
+const name=i=>mode==='local'?'Player '+(i+1):i===0?'You':mode==='practice'?'Remaining':'CPU';
+const isCPU=()=>mode==='cpu'&&turn===1;
+const canAim=()=>phase==='idle'&&!finished&&!paused&&!isCPU();
+const targets=()=>live().filter(b=>b.n!==0);
+function ball(n,x,y){return {n,x,y,vx:0,vy:0,out:false,roll:0,fall:0}}
+function rack(){
+ balls=[ball(0,W/2,H*.77)];const nums=[1,10,2,6,8,14,12,3,15,7,5,11,13,4,9];let k=0;
+ for(let row=0;row<5;row++)for(let col=0;col<=row;col++)balls.push(ball(nums[k++],W/2+(col-row/2)*(R*2+.45),H*.29-row*(R*2+.45)*Math.sqrt(3)/2));
+}
+function start(m,l){mode=m;level=l;turn=0;points=[[],[]];phase='idle';breaking=true;angle=-Math.PI/2;power=75;placing=false;finished=false;winner=null;shot=null;cpuAt=0;cueTime=0;quiet=0;paused=false;rack();$('setup').hidden=true;$('result').hidden=true;$('power').value=power;setMessage(mode==='practice'?'Practice: break the rack and pocket all 15 numbered balls.':'Your break — pocket any numbered ball.');if(mode==='local')setMessage('Player 1 breaks the rack.');update();save()}
+function save(){
+ if(!balls.length||phase==='rolling'||finished)return;
+ storage.set('save-classic-pool',{desc:mode==='practice'?'Practice table':name(turn)+' to shoot',data:{version:1,balls,turn,points,mode,level,breaking,angle,power,placing,message}});
+}
+function restore(){
+ const rec=storage.get('save-classic-pool',null)?.data;
+ if(!rec||rec.version!==1||!Array.isArray(rec.points)||!Array.isArray(rec.balls)||rec.balls.length!==16||!rec.balls.every(b=>Number.isFinite(b.x)&&Number.isFinite(b.y)))return false;
+ ({balls,turn,points,mode,level,breaking,angle,power,placing,message}=rec);balls.forEach(b=>{b.vx=b.vy=b.fall=0});phase='idle';finished=false;paused=false;$('power').value=power;$('mode').value=mode;$('level').value=level;setMessage(message);update();scheduleCPU();return true;
+}
+function setMessage(s){message=s;$('status').textContent=s}
+function update(){
+ for(let i=0;i<2;i++){
+  $('name'+i).textContent=name(i);$('badge'+i).textContent=!finished&&turn===i?'Turn':'';
+  $('p'+i).classList.toggle('active',!finished&&turn===i);
+  $('group'+i).textContent=mode==='practice'?(i===0?points[0].length+' / 15 pocketed':15-points[0].length+' left on table'):points[i].length+' point'+(points[i].length===1?'':'s');
+  const nums=mode==='practice'?(i===0?points[0]:targets().map(b=>b.n)):points[i];
+  $('tray'+i).innerHTML=nums.map(n=>'<i class="mini '+(n>8?'stripe':'')+'" style="--ball:'+colors[n]+'"><span>'+n+'</span></i>').join('');
+ }
+ const ok=canAim();$('shoot').disabled=!ok||placing;$('power').disabled=!ok||placing;$('left').disabled=!ok||placing;$('right').disabled=!ok||placing;
+ $('shoot').textContent=phase==='rolling'?'ROLLING…':isCPU()&&!finished?'CPU TURN':placing?'PLACE BALL':'SHOOT';
+ $('powerRead').textContent=power+'%';
+ $('sound').textContent=soundOn?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',soundOn);
+ $('hint').textContent=placing?'Ball-in-hand: tap a clear spot on the table to place the cue ball.':mode==='practice'?'Tap or drag to aim. Pocket all 15 numbered balls in any order.':'Tap or drag anywhere on the table to aim. Set the power, then shoot.';
+ $('record').textContent='Your computer-match wins: '+wins;
+}
+function unlock(){if(!soundOn)return;try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{})}catch(e){}}
+function clickSound(strength=.5,pocket=false){
+ if(!soundOn||!audioCtx||audioCtx.state!=='running')return;
+ const now=audioCtx.currentTime;if(now-lastClick<.026)return;lastClick=now;
+ const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='triangle';osc.frequency.setValueAtTime(pocket?106:700+strength*650,now);osc.frequency.exponentialRampToValueAtTime(pocket?58:180,now+.038);gain.gain.setValueAtTime(.05+.10*clamp(strength,0,1),now);gain.gain.exponentialRampToValueAtTime(.0001,now+.055);osc.connect(gain).connect(audioCtx.destination);osc.start(now);osc.stop(now+.06);
+}
+function validPos(x,y,ignore=0){const a={x,y};return x>=R+6&&x<=W-R-6&&y>=R+6&&y<=H-R-6&&P.every(p=>dist(a,p)>R*2.5)&&live().every(b=>b.n===ignore||dist(a,b)>R*2+1)}
+function place(x,y){if(!validPos(x,y))return false;Object.assign(cue(),{x,y,out:false,fall:0,vx:0,vy:0});placing=false;angle=-Math.PI/2;const next=targets()[0];if(next)angle=Math.atan2(next.y-y,next.x-x);return true}
+function respot(n){const b=balls.find(v=>v.n===n);for(let y=H*.29;y<H-45;y+=R*2.2)if(validPos(W/2,y,n)){Object.assign(b,{x:W/2,y,out:false,fall:0,vx:0,vy:0});return}for(let y=50;y<H-40;y+=25)for(let x=30;x<W-20;x+=25)if(validPos(x,y,n)){Object.assign(b,{x,y,out:false,fall:0,vx:0,vy:0});return}}
+function strike(a=angle,p=power){
+ if(phase!=='idle'||finished||placing||paused||cue().out)return;
+ phase='rolling';angle=a;quiet=0;cueTime=.12;cueOrigin={x:cue().x,y:cue().y};shot={first:null,sunk:[],rail:false,allowed:targets().map(b=>b.n),wasBreak:breaking,steps:0};const speed=130+p*12.5,b=cue();b.vx=Math.cos(a)*speed;b.vy=Math.sin(a)*speed;clickSound(.85);setMessage(name(turn)+(mode==='local'||isCPU()?' is shooting…':' are shooting…'));update();
+}
+function capture(b,p){b.out=true;b.fall=1;b.px=p.x;b.py=p.y;b.vx=b.vy=0;if(shot){shot.sunk.push(b.n);if(shot.first!==null)shot.rail=true}clickSound(.65,true)}
+function simulate(dt){
+ if(!shot)return;shot.steps++;
+ for(const b of live()){
+  b.x+=b.vx*dt;b.y+=b.vy*dt;b.roll+=Math.hypot(b.vx,b.vy)*dt/R;
+  const near=P.find(p=>dist(b,p)<(p.y===H/2?21:22));
+  if(near){capture(b,near);continue}
+  let hit=false;
+  if(b.x<R){b.x=R;b.vx=Math.abs(b.vx)*.81;hit=true}
+  if(b.x>W-R){b.x=W-R;b.vx=-Math.abs(b.vx)*.81;hit=true}
+  if(b.y<R){b.y=R;b.vy=Math.abs(b.vy)*.81;hit=true}
+  if(b.y>H-R){b.y=H-R;b.vy=-Math.abs(b.vy)*.81;hit=true}
+  if(hit){if(shot.first!==null)shot.rail=true;clickSound(.18)}
+  const s=Math.hypot(b.vx,b.vy),ns=Math.max(0,s-(86+s*.11)*dt);
+  if(s){b.vx*=ns/s;b.vy*=ns/s}
+ }
+ const arr=live();
+ for(let i=0;i<arr.length;i++)for(let j=i+1;j<arr.length;j++){
+  const a=arr[i],b=arr[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+  if(d>=2*R||d<.00001)continue;
+  const nx=dx/d,ny=dy/d,ov=(2*R-d)/2+.006;a.x-=nx*ov;a.y-=ny*ov;b.x+=nx*ov;b.y+=ny*ov;
+  const along=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(along<=0)continue;
+  if(shot.first===null&&(a.n===0||b.n===0))shot.first=a.n===0?b.n:a.n;
+  const imp=along*.97;a.vx-=imp*nx;a.vy-=imp*ny;b.vx+=imp*nx;b.vy+=imp*ny;clickSound(along/900);
+ }
+ const rolling=live().some(b=>Math.hypot(b.vx,b.vy)>1.5);quiet=rolling?0:quiet+dt;
+ if(quiet>.14||shot.steps>240*23){for(const b of balls){b.vx=b.vy=0;b.fall=0}resolveShot()}
+}
+function end(w,why){
+ phase='idle';finished=true;winner=w;placing=false;cpuAt=0;storage.remove('save-classic-pool');
+ if(mode==='cpu'&&w===0){wins++;storage.set('classic-pool-wins',wins)}
+ const title=mode==='practice'?'Table cleared!':mode==='cpu'?(w===0?'You win!':'CPU wins!'):name(w)+' wins!';
+ setMessage(title+' '+why);$('resultTitle').textContent=title;$('resultText').textContent=why;$('result').hidden=false;update()
+}
+function resolveShot(){
+ const s=shot;shot=null;phase='idle';breaking=false;
+ const scratch=s.sunk.includes(0),foul=scratch||s.first===null||!s.rail;
+ const scored=s.sunk.filter(n=>n!==0);
+ if(foul){
+  for(const n of scored)respot(n);
+  if(mode!=='practice')turn=1-turn;
+  placing=true;cue().out=true;
+  setMessage((scratch?'Scratch':s.first===null?'No ball contact':'No cushion or pocket after contact')+' — '+(mode==='practice'?'place the cue ball.':name(turn)+(mode==='cpu'&&turn===0?' have':' has')+' ball-in-hand.'));
+ }else{
+  points[turn].push(...scored);
+  if(targets().length===0){
+   if(mode==='practice'){end(0,'All 15 numbered balls are pocketed.');return}
+   const w=points[0].length>points[1].length?0:1;
+   end(w,name(0)+' '+points[0].length+' · '+name(1)+' '+points[1].length+' — all 15 numbered balls are pocketed.');return
+  }
+  if(scored.length){setMessage(scored.length+' ball'+(scored.length===1?'':'s')+' pocketed. '+(mode==='practice'?'Keep going!':name(turn)+(turn===0&&mode==='cpu'?' keep':' keeps')+' the turn.'))}
+  else if(mode==='practice'){setMessage('Line up your next shot.')}
+  else{turn=1-turn;setMessage(name(turn)+' to shoot.')}
+ }
+ if(!placing){const b=cue(),t=targets()[0];if(t&&!b.out)angle=Math.atan2(t.y-b.y,t.x-b.x)}
+ update();save();scheduleCPU()
+}
+function clearPath(a,b,ignore){
+ const dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy;
+ return live().every(o=>{
+  if(ignore.includes(o.n))return true;
+  const t=clamp(((o.x-a.x)*dx+(o.y-a.y)*dy)/Math.max(1,len),0,1);
+  return Math.hypot(o.x-a.x-dx*t,o.y-a.y-dy*t)>R*2+.6;
+ })
+}
+function planCPU(){
+ let best=null;const b=cue();
+ const opts=targets();
+ for(const t of opts)for(const p of P){
+  const pd=dist(t,p);if(pd<5)continue;
+  const dx=(p.x-t.x)/pd,dy=(p.y-t.y)/pd,ghost={x:t.x-dx*2*R,y:t.y-dy*2*R};
+  if(ghost.x<R||ghost.x>W-R||ghost.y<R||ghost.y>H-R)continue;
+  const d=dist(b,ghost);if(d<5)continue;const cdx=(ghost.x-b.x)/d,cdy=(ghost.y-b.y)/d,cos=cdx*dx+cdy*dy;
+  if(cos<.22||!clearPath(b,ghost,[0,t.n])||!clearPath(t,p,[0,t.n]))continue;
+  const score=cos*650-d*.67-pd*.8;if(!best||score>best.score)best={a:Math.atan2(ghost.y-b.y,ghost.x-b.x),p:clamp(14+(d+pd)*.10/Math.max(.55,cos),28,94),score};
+ }
+ if(!best){
+  const options=opts.slice().sort((a,t)=>dist(b,a)-dist(b,t));
+  const t=options.find(t=>clearPath(b,t,[0,t.n]))||options[0];
+  if(t)best={a:Math.atan2(t.y-b.y,t.x-b.x),p:clamp(40+dist(t,b)*.065,50,91)};
+  else best={a:-Math.PI/2,p:60};
+ }
+ const error=level==='easy'?.10:level==='medium'?.035:.009;
+ return {a:best.a+(Math.random()-.5)*error*2,p:clamp(best.p+(Math.random()-.5)*(level==='easy'?18:8),15,100)};
+}
+function scheduleCPU(){if(isCPU()&&!finished&&!paused&&phase==='idle')cpuAt=performance.now()+800}
+function cpuPlay(){
+ if(placing){
+  let found=false;
+  for(const t of targets()){
+   for(const p of P){
+    const d=dist(t,p);if(d<10)continue;
+    for(const back of [85,120,170]){
+     const x=t.x+(t.x-p.x)/d*back,y=t.y+(t.y-p.y)/d*back;
+     if(validPos(x,y)&&clearPath({x,y},t,[0,t.n])&&clearPath(t,p,[0,t.n])){place(x,y);found=true;break}
+    }
+    if(found)break
+   }
+   if(found)break
+  }
+  if(!found)for(let y=60;y<H-35&&!found;y+=30)for(let x=30;x<W-24&&!found;x+=30)if(place(x,y))found=true
+  if(placing)return;
+ }
+ const p=planCPU();angle=p.a;power=Math.round(p.p);$('power').value=power;update();cpuAt=performance.now()+650;phase='cpu-aim';save();
+}
+// The table, wood grain, felt weave and glossy ball materials are rendered directly
+// in canvas so lighting, cue animation and ball shadows remain consistent at any size.
+function rounded(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function fillRound(g,x,y,w,h,r,fill){rounded(g,x,y,w,h,r);g.fillStyle=fill;g.fill()}
+function radial(g,x,y,r,stops){const a=g.createRadialGradient(x,y,0,x,y,r);stops.forEach(([p,v])=>a.addColorStop(p,v));return a}
+function linear(g,x,y,x2,y2,stops){const a=g.createLinearGradient(x,y,x2,y2);stops.forEach(([p,v])=>a.addColorStop(p,v));return a}
+let seed=54833;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+const surface=document.createElement('canvas');surface.width=CW*2;surface.height=CH*2;
+function makeSurface(){
+ const g=surface.getContext('2d');g.scale(2,2);g.translate(M,M);
+ // Deep, bevelled walnut body with a polished grain and brass diamond sights.
+ fillRound(g,-41,-38,W+82,H+80,24,'#08090a');
+ fillRound(g,-40,-43,W+80,H+80,24,linear(g,0,-43,30,H+40,[[0,'#a46836'],[.12,'#754521'],[.5,'#593019'],[.84,'#81502d'],[1,'#302014']]));
+ g.save();rounded(g,-38,-41,W+76,H+76,23);g.clip();
+ for(let i=0;i<400;i++){const x=-44+rand()*(W+88);g.strokeStyle='rgba('+(rand()<.5?'236,171,111':'14,6,3')+','+(rand()*.10)+')';g.lineWidth=rand()*1.1+.25;g.beginPath();g.moveTo(x,-42);g.bezierCurveTo(x+rand()*11-5,H*.25,x+rand()*16-8,H*.75,x+rand()*11-5,H+40);g.stroke()}
+ g.restore();
+ rounded(g,-37,-40,W+74,H+74,20);g.strokeStyle='#c187506e';g.lineWidth=1.6;g.stroke();
+ rounded(g,-32,-35,W+64,H+64,16);g.strokeStyle='#201309';g.lineWidth=2;g.stroke();
+ fillRound(g,-24,-24,W+48,H+48,15,'#101d19');
+ fillRound(g,-17,-17,W+34,H+34,13,linear(g,-10,0,W+17,0,[[0,'#153a2c'],[.06,'#326749'],[.5,'#276849'],[.94,'#36694f'],[1,'#0f372c']]));
+ const felt=linear(g,0,0,W,H,[[0,'#19734b'],[.3,'#268454'],[.7,'#1c754a'],[1,'#174c35']]);g.fillStyle=felt;g.fillRect(0,0,W,H);
+ g.save();g.beginPath();g.rect(0,0,W,H);g.clip();
+ const light=g.createRadialGradient(W*.34,H*.33,10,W*.45,H*.42,H*.65);light.addColorStop(0,'#92d29b26');light.addColorStop(.6,'#0000');light.addColorStop(1,'#00120c54');g.fillStyle=light;g.fillRect(0,0,W,H);
+ for(let i=0;i<24000;i++){g.fillStyle=rand()<.53?'#d5ffe30c':'#021a1113';g.fillRect(rand()*W,rand()*H,rand()*1.4+.24,rand()*.9+.26)}
+ g.strokeStyle='#c2d8c31b';g.lineWidth=.7;g.setLineDash([3,5]);g.beginPath();g.moveTo(0,H*.75);g.lineTo(W,H*.75);g.stroke();g.setLineDash([]);
+ for(const y of [H*.25,H*.75]){g.fillStyle='#d7dbbd75';g.beginPath();g.arc(W/2,y,2.2,0,Math.PI*2);g.fill()}
+ g.restore();
+ // Segmented cushion bevels leave six real openings.
+ function cushion(x1,y1,x2,y2,side){
+  g.save();g.translate(x1,y1);g.rotate(Math.atan2(y2-y1,x2-x1));const len=Math.hypot(x2-x1,y2-y1);
+  let f=linear(g,0,0,0,-18,[[0,'#153c2e'],[.2,'#276e50'],[.72,'#408765'],[1,'#234e3c']]);
+  g.scale(1,side);g.beginPath();g.moveTo(0,0);g.lineTo(len,0);g.lineTo(len+8,-17);g.lineTo(-8,-17);g.closePath();g.fillStyle=f;g.fill();g.strokeStyle='#102d24';g.lineWidth=1;g.stroke();g.beginPath();g.moveTo(1,0);g.lineTo(len-1,0);g.strokeStyle='#7bb89442';g.stroke();g.restore()
+ }
+ cushion(24,0,W-24,0,1);cushion(24,H,W-24,H,-1);
+ cushion(0,24,0,H/2-25,-1);cushion(0,H/2+25,0,H-24,-1);
+ cushion(W,24,W,H/2-25,1);cushion(W,H/2+25,W,H-24,1);
+ // Rails and inlaid sights.
+ for(const side of [-1,1]){
+  const x=side<0?-29:W+29;
+  for(let i=1;i<8;i++)if(i!==4){const y=i*H/8;g.save();g.translate(x,y);g.rotate(Math.PI/4);g.fillStyle='#090705';g.fillRect(-4,-4,8,8);g.fillStyle=linear(g,-4,-4,4,4,[[0,'#fff3ca'],[.5,'#d7c19b'],[1,'#84603f']]);g.fillRect(-3,-3,6,6);g.restore()}
+  const y=side<0?-29:H+27;
+  for(let i=1;i<4;i++){g.save();g.translate(i*W/4,y);g.rotate(Math.PI/4);g.fillStyle='#d7bf94';g.fillRect(-3,-3,6,6);g.restore()}
+ }
+ for(const p of P){
+  const corner=p.y!==H/2,xx=p.x+(p.x===0?-4:4),yy=p.y+(p.y===0?-4:p.y===H?4:0),pr=corner?24:23;
+  g.fillStyle='#030607';g.beginPath();g.arc(xx,yy,pr+5,0,Math.PI*2);g.fill();
+  g.fillStyle=radial(g,xx-6,yy-8,pr+6,[[0,'#67543e'],[.6,'#423120'],[.8,'#c09260'],[1,'#3b2111']]);g.beginPath();g.arc(xx,yy,pr+2,0,Math.PI*2);g.fill();
+  g.fillStyle=radial(g,xx+3,yy+4,pr,[[0,'#020304'],[.77,'#07090a'],[1,'#292c27']]);g.beginPath();g.arc(xx,yy,pr-2,0,Math.PI*2);g.fill();
+  g.strokeStyle='#a18a6260';g.lineWidth=1.4;g.beginPath();g.arc(xx,yy,pr+.4,Math.PI*1.05,Math.PI*1.8);g.stroke();
+ }
+}
+makeSurface();
+function drawBall(b,alpha=1,scale=1){
+ const g=ctx;g.save();g.translate(b.x,b.y);g.globalAlpha=alpha;g.scale(scale,scale);if(wide)g.rotate(-Math.PI/2);
+ g.fillStyle=radial(g,3,6,R*1.65,[[0,'#0009'],[.62,'#0006'],[1,'#0000']]);g.beginPath();g.ellipse(3,6,R*1.6,R*1.32,0,0,Math.PI*2);g.fill();
+ g.beginPath();g.arc(0,0,R,0,Math.PI*2);g.clip();
+ const color=colors[b.n];g.fillStyle=b.n>8?'#eeead7':color;g.fillRect(-R,-R,2*R,2*R);
+ if(b.n>8){g.save();g.rotate(Math.sin(b.roll*.45+b.n)*.8-.14);g.fillStyle=color;g.fillRect(-R,-R*.57,2*R,R*1.14);g.restore()}
+ if(b.n!==0){g.fillStyle='#faf7e9';g.beginPath();g.ellipse(.1,0,R*.48,R*.48,0,0,Math.PI*2);g.fill();g.fillStyle='#171717';g.font='900 '+(b.n>=10?'8.5':'10.2')+'px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(b.n,0,.5)}
+ const shade=radial(g,-R*.39,-R*.45,R*1.73,[[0,'#ffffff9a'],[.25,'#ffffff26'],[.48,'#0000'],[.78,'#0004'],[1,'#000b']]);g.fillStyle=shade;g.fillRect(-R,-R,2*R,2*R);
+ g.fillStyle='#ffffff9c';g.beginPath();g.ellipse(-R*.37,-R*.48,R*.24,R*.115,-.7,0,Math.PI*2);g.fill();g.restore()
+}
+function aimGeometry(b,a){
+ const ux=Math.cos(a),uy=Math.sin(a);let best=Infinity,target=null;
+ const rails=[ux>0?(W-R-b.x)/ux:ux<0?(R-b.x)/ux:Infinity,uy>0?(H-R-b.y)/uy:uy<0?(R-b.y)/uy:Infinity];best=Math.min(...rails);
+ for(const t of live())if(t.n!==0){const dx=t.x-b.x,dy=t.y-b.y,dot=dx*ux+dy*uy,perp=dx*dx+dy*dy-dot*dot,rr=4*R*R;if(dot<=0||perp>=rr)continue;const hit=dot-Math.sqrt(rr-perp);if(hit>=0&&hit<best){best=hit;target=t}}
+ return {x:b.x+ux*best,y:b.y+uy*best,target};
+}
+function drawAim(b){
+ const g=ctx,a=angle,ux=Math.cos(a),uy=Math.sin(a),p=aimGeometry(b,a);
+ g.save();g.strokeStyle='#fbf8e9ba';g.lineWidth=1.2;g.setLineDash([4,5]);g.beginPath();g.moveTo(b.x+ux*R,b.y+uy*R);g.lineTo(p.x,p.y);g.stroke();g.setLineDash([]);
+ g.strokeStyle='#f4f4d6ad';g.beginPath();g.arc(p.x,p.y,R,0,Math.PI*2);g.stroke();
+ if(p.target){const t=p.target,d=dist(t,p),dx=(t.x-p.x)/d,dy=(t.y-p.y)/d;g.setLineDash([3,4]);g.strokeStyle='#ffd88bdb';g.beginPath();g.moveTo(t.x+dx*R,t.y+dy*R);g.lineTo(t.x+dx*65,t.y+dy*65);g.stroke();g.setLineDash([])}
+ g.restore();
+ drawCue(b)
+}
+function drawCue(b,hit=false){
+ const g=ctx;g.save();g.translate(b.x,b.y);g.rotate(angle);const gap=hit?R-1:R+9+power*.17;const x=-gap;
+ // Tapered maple shaft, dark butt and a blue chalk tip.
+ g.fillStyle='#0005';g.beginPath();g.moveTo(x,4);g.lineTo(x-230,11);g.lineTo(x-230,-2);g.lineTo(x,0);g.closePath();g.fill();
+ const grad=linear(g,0,-5,0,5,[[0,'#51321e'],[.25,'#d7ab75'],[.47,'#ffdda4'],[.75,'#a46c3d'],[1,'#462411']]);
+ g.beginPath();g.moveTo(x,-1.8);g.lineTo(x-115,-3.2);g.lineTo(x-235,-5);g.lineTo(x-235,5);g.lineTo(x-115,3.2);g.lineTo(x,1.8);g.closePath();g.fillStyle=grad;g.fill();
+ g.fillStyle=linear(g,0,-4,0,5,[[0,'#151417'],[.5,'#694831'],[1,'#1b100c']]);g.fillRect(x-229,-4.4,72,8.8);
+ g.fillStyle='#d5c4a3';g.fillRect(x-161,-4.2,3,8.4);g.fillRect(x-112,-3,2,6);g.fillRect(x-1,-2.1,5,4.2);g.fillStyle='#5597a5';g.fillRect(x+4,-2.15,2.8,4.3);
+ g.restore()
+}
+function draw(){
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);if(wide)ctx.setTransform(0,2,-2,0,CH*2,0);else ctx.setTransform(2,0,0,2,0,0);ctx.drawImage(surface,0,0,CW,CH);ctx.translate(M,M);
+ if(balls.length){
+  const b=cue();if(b&&!b.out&&!finished&&!paused&&!placing&&(phase==='idle'||phase==='cpu-aim')) drawAim(b);
+  for(const o of balls){if(!o.out)drawBall(o);else if(o.fall>0){const k=1-o.fall;drawBall({...o,x:o.x+(o.px-o.x)*k,y:o.y+(o.py-o.y)*k},o.fall,.5+.5*o.fall);o.fall=Math.max(0,o.fall-.105)}}
+  if(cueTime>0&&cueOrigin)drawCue(cueOrigin,true);
+  if(placing&&!isCPU()){
+   ctx.save();ctx.translate(W/2,H*.56);if(wide)ctx.rotate(-Math.PI/2);ctx.fillStyle='#fcf3e9d3';ctx.textAlign='center';ctx.font='bold 13px system-ui';ctx.fillText('BALL IN HAND',0,0);ctx.restore();
+  }
+ }
+}
+function frame(t){
+ const dt=Math.min(.075,(t-(last||t))/1000);last=t;
+ if(!paused){
+  if(phase==='rolling'){acc+=dt;while(acc>=1/240&&phase==='rolling'){simulate(1/240);acc-=1/240}if(phase!=='rolling')acc=0;}
+  cueTime=Math.max(0,cueTime-dt);
+  if(cpuAt&&t>=cpuAt){cpuAt=0;if(isCPU()&&!finished){if(phase==='cpu-aim'){phase='idle';strike(angle,power)}else if(phase==='idle')cpuPlay()}}
+ }
+ draw();requestAnimationFrame(frame)
+}
+function point(e){const r=c.getBoundingClientRect();if(wide){const sx=(e.clientX-r.left)*CH/r.width,sy=(e.clientY-r.top)*CW/r.height;return {x:sy-M,y:CH-sx-M}}return {x:(e.clientX-r.left)*CW/r.width-M,y:(e.clientY-r.top)*CH/r.height-M}}
+function applyView(){c.width=(wide?CH:CW)*2;c.height=(wide?CW:CH)*2;$('game').classList.toggle('wide',wide);$('view').textContent=wide?'Upright view':'Wide view';draw()}
+$('view').onclick=()=>{wide=!wide;storage.set('classic-pool-view',wide);applyView()};
+function aim(p){const b=cue();if(!b||dist(p,b)<2)return;angle=Math.atan2(p.y-b.y,p.x-b.x)}
+c.addEventListener('pointerdown',e=>{if(!canAim())return;unlock();const p=point(e);if(placing){if(place(p.x,p.y)){setMessage(name(turn)+' to shoot.');update();save()}else setMessage('Choose a clear spot away from balls, cushions and pockets.');return}aimDragging=true;try{c.setPointerCapture(e.pointerId)}catch(e){}aim(p)});
+c.addEventListener('pointermove',e=>{if(aimDragging&&canAim()&&!placing)aim(point(e))});
+function finishAim(){if(aimDragging){aimDragging=false;save()}}c.addEventListener('pointerup',finishAim);c.addEventListener('pointercancel',finishAim);
+$('power').addEventListener('input',()=>{power=+$('power').value;$('powerRead').textContent=power+'%';save()});
+function adjust(d){if(canAim()&&!placing){angle+=d;save()}}
+$('left').onclick=()=>adjust(-.009);$('right').onclick=()=>adjust(.009);
+$('shoot').onclick=()=>{if(canAim()&&!placing){unlock();strike()}};
+c.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();adjust(e.key==='ArrowLeft'?-.009:.009)}else if(e.code==='Space'&&canAim()&&!placing){e.preventDefault();unlock();strike()}});
+$('sound').onclick=()=>{soundOn=!soundOn;storage.set('classic-pool-sound',soundOn);if(soundOn)unlock();update()};
+$('mode').onchange=()=>{$('levelLabel').hidden=$('mode').value!=='cpu'};
+function showSetup(){paused=true;cpuAt=0;$('setup').hidden=false;$('result').hidden=true;$('mode').value=mode;$('level').value=level;$('levelLabel').hidden=mode!=='cpu';$('continue').hidden=finished||!balls.length;$('record').textContent='Your computer-match wins: '+wins;update()}
+$('new').onclick=showSetup;$('start').onclick=()=>{unlock();start($('mode').value,$('level').value)};
+$('continue').onclick=()=>{paused=false;$('setup').hidden=true;if(phase==='cpu-aim')phase='idle';update();scheduleCPU()};
+$('rematch').onclick=()=>start(mode,level);$('change').onclick=showSetup;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+applyView();if(!restore()){rack();setMessage('Choose a game mode to begin.');showSetup();$('continue').hidden=true}
+requestAnimationFrame(frame);
+</script>
+<script src="../../update-check.js"></script>
+</body>
+</html>
