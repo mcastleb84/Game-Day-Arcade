@@ -93,6 +93,7 @@ canvas.cue-hover{cursor:grab}canvas.cue-dragging{cursor:grabbing}
  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="winicon">🎱</div><h2 id="resultTitle">You win!</h2><p id="resultText"></p><button id="rematch" class="shoot">New rack</button><button id="change" class="iconbtn">Change game mode</button><a href="../../index.html#pool" class="back">Return to arcade</a></div>
 </div>
 <script src="../pool-cheer.js"></script>
+<script src="../pool-fx.js?v=1"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -103,7 +104,7 @@ const SOLIDS=[1,2,3],STRIPES=[9,10,11],MINI_RACK=[0,...SOLIDS,8,...STRIPES];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),kind=n=>n===0?'cue':n===8?'eight':n<8?'solids':'stripes';
 const storage={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},remove(k){try{localStorage.removeItem(k)}catch(e){}}};
 let balls=[],turn=0,groups=[null,null],mode='cpu',level='medium',phase='idle',breaking=true,angle=-Math.PI/2,power=75,shot=null,placing=false,finished=false,winner=null,message='',wins=storage.get('pool-wins',0),soundOn=storage.get('pool-sound',true),cpuAt=0,cueTime=0,cueOrigin=null,last=0,acc=0,quiet=0,aimDragging=false,paused=false,dragPointer=null,cueDrag=null,cueHover=false;
-let audioCtx=null,lastClick=0;
+let audioCtx=null;
 const cue=()=>balls.find(b=>b.n===0),live=()=>balls.filter(b=>!b.out),remaining=g=>balls.filter(b=>!b.out&&kind(b.n)===g).length;
 const name=i=>mode==='local'?'Player '+(i+1):i===0?'You':mode==='practice'?'Practice':'CPU';
 const isCPU=()=>mode==='cpu'&&turn===1;
@@ -118,7 +119,7 @@ function rack(){
  for(let i=0;i<ring.length;i++){const a=Math.PI/2+i*Math.PI/3;balls.push(ball(ring[i],cx+Math.cos(a)*spacing,cy+Math.sin(a)*spacing))}
 
 }
-function start(m,l){window.PoolCheering?.stop();mode=m;level=l;turn=0;groups=[null,null];phase='idle';breaking=true;angle=-Math.PI/2;power=75;placing=false;finished=false;winner=null;shot=null;cpuAt=0;cueTime=0;quiet=0;paused=false;rack();$('setup').hidden=true;$('result').hidden=true;$('power').value=power;setMessage(mode==='practice'?'Practice: break the rack.':'Your break — grab the cue stick to aim.');if(mode==='local')setMessage('Player 1 breaks the rack.');update();save()}
+function start(m,l){window.PoolFX?.stop(audioCtx);window.PoolCheering?.stop();mode=m;level=l;turn=0;groups=[null,null];phase='idle';breaking=true;angle=-Math.PI/2;power=75;placing=false;finished=false;winner=null;shot=null;cpuAt=0;cueTime=0;quiet=0;paused=false;rack();$('setup').hidden=true;$('result').hidden=true;$('power').value=power;setMessage(mode==='practice'?'Practice: break the rack.':'Your break — grab the cue stick to aim.');if(mode==='local')setMessage('Player 1 breaks the rack.');update();save()}
 function save(){
  if(!balls.length||phase==='rolling'||finished)return;
  storage.set('save-pool',{desc:mode==='practice'?'Practice table':name(turn)+' to shoot',data:{version:2,balls,turn,groups,mode,level,breaking,angle,power,placing,message}});
@@ -145,32 +146,33 @@ function update(){
  $('hint').textContent=placing?'Ball-in-hand: tap a clear spot on the table to place the cue ball.':cueDrag?'Cue grabbed — rotate to aim, pull back for power. Release to lock.':'Grab the cue stick and rotate it around the white ball. Pull back for more power, then release and press Shoot.';
  $('record').textContent='Your computer-match wins: '+wins;
 }
-function unlock(){if(!soundOn)return;try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});window.PoolCheering?.prepare(audioCtx)}catch(e){}}
-function clickSound(strength=.5,pocket=false){
+function unlock(){if(!soundOn)return;try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});window.PoolCheering?.prepare(audioCtx);window.PoolFX?.prepare(audioCtx)}catch(e){}}
+// Real pool foley is sampled, not synthesized as pitched oscillator beeps.
+function impactSound(type,strength=.5,x=W/2,y=H/2){
  if(!soundOn||!audioCtx||audioCtx.state!=='running')return;
- const now=audioCtx.currentTime;if(now-lastClick<.026)return;lastClick=now;
- const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='triangle';osc.frequency.setValueAtTime(pocket?106:700+strength*650,now);osc.frequency.exponentialRampToValueAtTime(pocket?58:180,now+.038);gain.gain.setValueAtTime(.05+.10*clamp(strength,0,1),now);gain.gain.exponentialRampToValueAtTime(.0001,now+.055);osc.connect(gain).connect(audioCtx.destination);osc.start(now);osc.stop(now+.06);
+ const spatial=clamp((2*x/W-1)*.55,-.55,.55);
+ window.PoolFX?.play(audioCtx,type,clamp(strength,0,1),spatial);
 }
 function validPos(x,y,ignore=0){const a={x,y};return x>=R+6&&x<=W-R-6&&y>=R+6&&y<=H-R-6&&P.every(p=>dist(a,p)>R*2.5)&&live().every(b=>b.n===ignore||dist(a,b)>R*2+1)}
 function place(x,y){if(!validPos(x,y))return false;Object.assign(cue(),{x,y,out:false,fall:0,vx:0,vy:0});placing=false;angle=-Math.PI/2;const next=targets()[0];if(next)angle=Math.atan2(next.y-y,next.x-x);return true}
 function respot(n){const b=balls.find(v=>v.n===n);for(let y=H*.29;y<H-45;y+=R*2.2)if(validPos(W/2,y,n)){Object.assign(b,{x:W/2,y,out:false,fall:0,vx:0,vy:0});return}for(let y=50;y<H-40;y+=25)for(let x=30;x<W-20;x+=25)if(validPos(x,y,n)){Object.assign(b,{x,y,out:false,fall:0,vx:0,vy:0});return}}
 function strike(a=angle,p=power){
  if(phase!=='idle'||finished||placing||paused||cue().out)return;
- finishAim();phase='rolling';angle=a;quiet=0;cueTime=.12;cueOrigin={x:cue().x,y:cue().y};shot={first:null,sunk:[],rail:false,allowed:targets().map(b=>b.n),wasBreak:breaking,steps:0};const speed=130+p*12.5,b=cue();b.vx=Math.cos(a)*speed;b.vy=Math.sin(a)*speed;clickSound(.85);setMessage(name(turn)+(mode==='local'||isCPU()?' is shooting…':' are shooting…'));update();
+ finishAim();phase='rolling';angle=a;quiet=0;cueTime=.12;cueOrigin={x:cue().x,y:cue().y};shot={first:null,sunk:[],rail:false,allowed:targets().map(b=>b.n),wasBreak:breaking,steps:0};const speed=130+p*12.5,b=cue();b.vx=Math.cos(a)*speed;b.vy=Math.sin(a)*speed;impactSound('cue',Math.max(.12,p/100),b.x,b.y);setMessage(name(turn)+(mode==='local'||isCPU()?' is shooting…':' are shooting…'));update();
 }
-function capture(b,p){b.out=true;b.fall=1;b.px=p.x;b.py=p.y;b.vx=b.vy=0;if(shot){shot.sunk.push(b.n);if(shot.first!==null)shot.rail=true}clickSound(.65,true)}
+function capture(b,p){const speed=Math.hypot(b.vx,b.vy);b.out=true;b.fall=1;b.px=p.x;b.py=p.y;b.vx=b.vy=0;if(shot){shot.sunk.push(b.n);if(shot.first!==null)shot.rail=true}impactSound('pocket',Math.max(.32,speed/850),p.x,p.y)}
 function simulate(dt){
  if(!shot)return;shot.steps++;
  for(const b of live()){
   b.x+=b.vx*dt;b.y+=b.vy*dt;b.roll+=Math.hypot(b.vx,b.vy)*dt/R;
   const near=P.find(p=>dist(b,p)<(p.y===H/2?21:22));
   if(near){capture(b,near);continue}
-  let hit=false;
-  if(b.x<R){b.x=R;b.vx=Math.abs(b.vx)*.81;hit=true}
-  if(b.x>W-R){b.x=W-R;b.vx=-Math.abs(b.vx)*.81;hit=true}
-  if(b.y<R){b.y=R;b.vy=Math.abs(b.vy)*.81;hit=true}
-  if(b.y>H-R){b.y=H-R;b.vy=-Math.abs(b.vy)*.81;hit=true}
-  if(hit){if(shot.first!==null)shot.rail=true;clickSound(.18)}
+  let hit=false,railImpact=0;
+  if(b.x<R){railImpact=Math.max(railImpact,-b.vx);b.x=R;b.vx=Math.abs(b.vx)*.81;hit=true}
+  if(b.x>W-R){railImpact=Math.max(railImpact,b.vx);b.x=W-R;b.vx=-Math.abs(b.vx)*.81;hit=true}
+  if(b.y<R){railImpact=Math.max(railImpact,-b.vy);b.y=R;b.vy=Math.abs(b.vy)*.81;hit=true}
+  if(b.y>H-R){railImpact=Math.max(railImpact,b.vy);b.y=H-R;b.vy=-Math.abs(b.vy)*.81;hit=true}
+  if(hit){if(shot.first!==null)shot.rail=true;if(railImpact>10)impactSound('rail',railImpact/720,b.x,b.y)}
   const s=Math.hypot(b.vx,b.vy),ns=Math.max(0,s-(86+s*.11)*dt);
   if(s){b.vx*=ns/s;b.vy*=ns/s}
  }
@@ -181,7 +183,7 @@ function simulate(dt){
   const nx=dx/d,ny=dy/d,ov=(2*R-d)/2+.006;a.x-=nx*ov;a.y-=ny*ov;b.x+=nx*ov;b.y+=ny*ov;
   const along=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(along<=0)continue;
   if(shot.first===null&&(a.n===0||b.n===0))shot.first=a.n===0?b.n:a.n;
-  const imp=along*.97;a.vx-=imp*nx;a.vy-=imp*ny;b.vx+=imp*nx;b.vy+=imp*ny;clickSound(along/900);
+  const imp=along*.97;a.vx-=imp*nx;a.vy-=imp*ny;b.vx+=imp*nx;b.vy+=imp*ny;if(along>9)impactSound('ball',along/800,(a.x+b.x)/2,(a.y+b.y)/2);
  }
  const rolling=live().some(b=>Math.hypot(b.vx,b.vy)>1.5);quiet=rolling?0:quiet+dt;
  if(quiet>.14||shot.steps>240*23){for(const b of balls){b.vx=b.vy=0;b.fall=0}resolveShot()}
@@ -449,9 +451,9 @@ function adjust(d){if(canAim()&&!placing){angle+=d;save()}}
 $('left').onclick=()=>adjust(-.009);$('right').onclick=()=>adjust(.009);
 $('shoot').onclick=()=>{if(canAim()&&!placing){unlock();strike()}};
 c.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();adjust(e.key==='ArrowLeft'?-.009:.009)}else if(e.code==='Space'&&canAim()&&!placing){e.preventDefault();unlock();strike()}});
-$('sound').onclick=()=>{soundOn=!soundOn;storage.set('pool-sound',soundOn);if(soundOn)unlock();else window.PoolCheering?.stop();update()};
+$('sound').onclick=()=>{soundOn=!soundOn;storage.set('pool-sound',soundOn);if(soundOn)unlock();else{window.PoolFX?.stop(audioCtx);window.PoolCheering?.stop()}update()};
 $('mode').onchange=()=>{$('levelLabel').hidden=$('mode').value!=='cpu'};
-function showSetup(){window.PoolCheering?.stop();finishAim();paused=true;cpuAt=0;$('setup').hidden=false;$('result').hidden=true;$('mode').value=mode;$('level').value=level;$('levelLabel').hidden=mode!=='cpu';$('continue').hidden=finished||!balls.length;$('record').textContent='Your computer-match wins: '+wins;update()}
+function showSetup(){window.PoolFX?.stop(audioCtx);window.PoolCheering?.stop();finishAim();paused=true;cpuAt=0;$('setup').hidden=false;$('result').hidden=true;$('mode').value=mode;$('level').value=level;$('levelLabel').hidden=mode!=='cpu';$('continue').hidden=finished||!balls.length;$('record').textContent='Your computer-match wins: '+wins;update()}
 $('new').onclick=showSetup;$('start').onclick=()=>{unlock();start($('mode').value,$('level').value)};
 $('continue').onclick=()=>{paused=false;$('setup').hidden=true;if(phase==='cpu-aim')phase='idle';update();scheduleCPU()};
 $('rematch').onclick=()=>start(mode,level);$('change').onclick=showSetup;
