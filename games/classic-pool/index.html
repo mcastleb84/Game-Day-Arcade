@@ -35,6 +35,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .arena{display:grid;justify-items:center;gap:10px;min-width:0}
 .table-wrap{position:relative;width:min(100%,450px);margin:0 auto}
 canvas{display:block;width:100%;height:auto;aspect-ratio:448/808;touch-action:none;cursor:crosshair;border-radius:14px;filter:drop-shadow(0 15px 17px #0009)}
+canvas.cue-hover{cursor:grab}canvas.cue-dragging{cursor:grabbing}
 .controls{width:100%;display:grid;gap:10px}
 .controlrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}
 .powerbox{background:#1a2227;border:1px solid var(--line);border-radius:11px;padding:10px 12px;min-width:0}
@@ -90,12 +91,12 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:448/808;touch-action:no
  </section>
  <div class="status" id="status" role="status" aria-live="polite">Rack is ready.</div>
  <section class="arena">
-  <div class="table-wrap"><canvas id="table" width="896" height="1616" tabindex="0" aria-label="Pool table. Tap or drag to aim. Arrow keys fine tune the aim, then press Space to shoot."></canvas></div>
+  <div class="table-wrap"><canvas id="table" width="896" height="1616" tabindex="0" aria-label="Pool table. Grab the wooden cue stick and rotate it around the cue ball to aim. Pull back for more power, then release and press Shoot. Arrow keys fine tune aim, and Space shoots."></canvas></div>
   <div class="controls">
    <div class="controlrow"><div class="powerbox"><div class="powerlabel"><label for="power">SHOT POWER</label><span id="powerRead">75%</span></div><input type="range" id="power" min="8" max="100" value="75" aria-label="Shot power"></div><button id="shoot" class="shoot">SHOOT</button></div>
    <div class="aimrow"><button class="iconbtn" id="left" aria-label="Aim slightly left">− Aim</button><button class="iconbtn" id="right" aria-label="Aim slightly right">Aim +</button><button class="iconbtn" id="view">Upright view</button><button class="iconbtn" id="sound" aria-pressed="true">Sound on</button></div>
-   <p class="hint" id="hint">Tap or drag anywhere on the table to aim. Set the power, then shoot.</p>
-   <details class="settings"><summary>How to play</summary><p>There are 16 balls: 15 numbered balls and one white cue ball. Pocket any numbered ball for one point. There are no solids or stripes assignments and the 8-ball counts like any other ball. Keep shooting when you score; a missed shot passes the turn.</p><p>A scratch, no contact, or no pocket or rail after contact is a foul. Balls pocketed on a foul are returned to the table, and the next player can place the cue ball. The player with the most points after all 15 balls are pocketed wins. In practice, clear all 15 balls yourself.</p><p>Use the wide table for the traditional layout or upright view for larger balls on a phone. Tap or drag the felt to aim, adjust power, and press Shoot.</p></details>
+   <p class="hint" id="hint">Grab the cue stick and rotate it around the white ball. Pull back for more power, then release and press Shoot.</p>
+   <details class="settings"><summary>How to play</summary><p>There are 16 balls: 15 numbered balls and one white cue ball. Pocket any numbered ball for one point. There are no solids or stripes assignments and the 8-ball counts like any other ball. Keep shooting when you score; a missed shot passes the turn.</p><p>A scratch, no contact, or no pocket or rail after contact is a foul. Balls pocketed on a foul are returned to the table, and the next player can place the cue ball. The player with the most points after all 15 balls are pocketed wins. In practice, clear all 15 balls yourself.</p><p>Use the wide table for the traditional layout or upright view for larger balls on a phone. Grab the wooden cue and move it around the white ball to aim. Pull it away from the white ball for more power, or push it closer for a softer shot. Release to set your aim, then press Shoot. You can also tap the felt to aim or adjust the power slider.</p></details>
   </div>
  </section>
 </main>
@@ -110,6 +111,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:448/808;touch-action:no
 <div class="shade" id="result" hidden>
  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="winicon">🎱</div><h2 id="resultTitle">You win!</h2><p id="resultText"></p><button id="rematch" class="shoot">New rack</button><button id="change" class="iconbtn">Change game mode</button><a href="../../index.html#pool" class="back">Return to arcade</a></div>
 </div>
+<script src="../pool-cheer.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -118,7 +120,7 @@ const P=[{x:0,y:0},{x:W,y:0},{x:0,y:H/2},{x:W,y:H/2},{x:0,y:H},{x:W,y:H}];
 const colors=['#eae6d8','#eac33c','#2869c6','#d83237','#6c3aa2','#ec852b','#2b9560','#873229','#18191b','#eac33c','#2869c6','#d83237','#6c3aa2','#ec852b','#2b9560','#873229'];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const storage={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},remove(k){try{localStorage.removeItem(k)}catch(e){}}};
-let balls=[],turn=0,points=[[],[]],wide=storage.get('classic-pool-view',true),mode='cpu',level='medium',phase='idle',breaking=true,angle=-Math.PI/2,power=75,shot=null,placing=false,finished=false,winner=null,message='',wins=storage.get('classic-pool-wins',0),soundOn=storage.get('classic-pool-sound',true),cpuAt=0,cueTime=0,cueOrigin=null,last=0,acc=0,quiet=0,aimDragging=false,paused=false;
+let balls=[],turn=0,points=[[],[]],wide=storage.get('classic-pool-view',true),mode='cpu',level='medium',phase='idle',breaking=true,angle=-Math.PI/2,power=75,shot=null,placing=false,finished=false,winner=null,message='',wins=storage.get('classic-pool-wins',0),soundOn=storage.get('classic-pool-sound',true),cpuAt=0,cueTime=0,cueOrigin=null,last=0,acc=0,quiet=0,aimDragging=false,paused=false,dragPointer=null,cueDrag=null,cueHover=false;
 let audioCtx=null,lastClick=0;
 const cue=()=>balls.find(b=>b.n===0),live=()=>balls.filter(b=>!b.out);
 const name=i=>mode==='local'?'Player '+(i+1):i===0?'You':mode==='practice'?'Remaining':'CPU';
@@ -130,7 +132,7 @@ function rack(){
  balls=[ball(0,W/2,H*.77)];const nums=[1,10,2,6,8,14,12,3,15,7,5,11,13,4,9];let k=0;
  for(let row=0;row<5;row++)for(let col=0;col<=row;col++)balls.push(ball(nums[k++],W/2+(col-row/2)*(R*2+.45),H*.29-row*(R*2+.45)*Math.sqrt(3)/2));
 }
-function start(m,l){mode=m;level=l;turn=0;points=[[],[]];phase='idle';breaking=true;angle=-Math.PI/2;power=75;placing=false;finished=false;winner=null;shot=null;cpuAt=0;cueTime=0;quiet=0;paused=false;rack();$('setup').hidden=true;$('result').hidden=true;$('power').value=power;setMessage(mode==='practice'?'Practice: break the rack and pocket all 15 numbered balls.':'Your break — pocket any numbered ball.');if(mode==='local')setMessage('Player 1 breaks the rack.');update();save()}
+function start(m,l){window.PoolCheering?.stop();mode=m;level=l;turn=0;points=[[],[]];phase='idle';breaking=true;angle=-Math.PI/2;power=75;placing=false;finished=false;winner=null;shot=null;cpuAt=0;cueTime=0;quiet=0;paused=false;rack();$('setup').hidden=true;$('result').hidden=true;$('power').value=power;setMessage(mode==='practice'?'Practice: break the rack and pocket all 15 numbered balls.':'Your break — pocket any numbered ball.');if(mode==='local')setMessage('Player 1 breaks the rack.');update();save()}
 function save(){
  if(!balls.length||phase==='rolling'||finished)return;
  storage.set('save-classic-pool',{desc:mode==='practice'?'Practice table':name(turn)+' to shoot',data:{version:1,balls,turn,points,mode,level,breaking,angle,power,placing,message}});
@@ -153,10 +155,10 @@ function update(){
  $('shoot').textContent=phase==='rolling'?'ROLLING…':isCPU()&&!finished?'CPU TURN':placing?'PLACE BALL':'SHOOT';
  $('powerRead').textContent=power+'%';
  $('sound').textContent=soundOn?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',soundOn);
- $('hint').textContent=placing?'Ball-in-hand: tap a clear spot on the table to place the cue ball.':mode==='practice'?'Tap or drag to aim. Pocket all 15 numbered balls in any order.':'Tap or drag anywhere on the table to aim. Set the power, then shoot.';
+ $('hint').textContent=placing?'Ball-in-hand: tap a clear spot on the table to place the cue ball.':cueDrag?'Cue grabbed — rotate to aim, pull back for power. Release to lock.':'Grab the cue stick and rotate it around the white ball. Pull back for more power, then release and press Shoot.';
  $('record').textContent='Your computer-match wins: '+wins;
 }
-function unlock(){if(!soundOn)return;try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{})}catch(e){}}
+function unlock(){if(!soundOn)return;try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});window.PoolCheering?.prepare(audioCtx)}catch(e){}}
 function clickSound(strength=.5,pocket=false){
  if(!soundOn||!audioCtx||audioCtx.state!=='running')return;
  const now=audioCtx.currentTime;if(now-lastClick<.026)return;lastClick=now;
@@ -167,7 +169,7 @@ function place(x,y){if(!validPos(x,y))return false;Object.assign(cue(),{x,y,out:
 function respot(n){const b=balls.find(v=>v.n===n);for(let y=H*.29;y<H-45;y+=R*2.2)if(validPos(W/2,y,n)){Object.assign(b,{x:W/2,y,out:false,fall:0,vx:0,vy:0});return}for(let y=50;y<H-40;y+=25)for(let x=30;x<W-20;x+=25)if(validPos(x,y,n)){Object.assign(b,{x,y,out:false,fall:0,vx:0,vy:0});return}}
 function strike(a=angle,p=power){
  if(phase!=='idle'||finished||placing||paused||cue().out)return;
- phase='rolling';angle=a;quiet=0;cueTime=.12;cueOrigin={x:cue().x,y:cue().y};shot={first:null,sunk:[],rail:false,allowed:targets().map(b=>b.n),wasBreak:breaking,steps:0};const speed=130+p*12.5,b=cue();b.vx=Math.cos(a)*speed;b.vy=Math.sin(a)*speed;clickSound(.85);setMessage(name(turn)+(mode==='local'||isCPU()?' is shooting…':' are shooting…'));update();
+ finishAim();phase='rolling';angle=a;quiet=0;cueTime=.12;cueOrigin={x:cue().x,y:cue().y};shot={first:null,sunk:[],rail:false,allowed:targets().map(b=>b.n),wasBreak:breaking,steps:0};const speed=130+p*12.5,b=cue();b.vx=Math.cos(a)*speed;b.vy=Math.sin(a)*speed;clickSound(.85);setMessage(name(turn)+(mode==='local'||isCPU()?' is shooting…':' are shooting…'));update();
 }
 function capture(b,p){b.out=true;b.fall=1;b.px=p.x;b.py=p.y;b.vx=b.vy=0;if(shot){shot.sunk.push(b.n);if(shot.first!==null)shot.rail=true}clickSound(.65,true)}
 function simulate(dt){
@@ -201,6 +203,7 @@ function end(w,why){
  phase='idle';finished=true;winner=w;placing=false;cpuAt=0;storage.remove('save-classic-pool');
  if(mode==='cpu'&&w===0){wins++;storage.set('classic-pool-wins',wins)}
  const title=mode==='practice'?'Table cleared!':mode==='cpu'?(w===0?'You win!':'CPU wins!'):name(w)+' wins!';
+ if(soundOn&&(mode!=='cpu'||w===0))window.PoolCheering?.play(audioCtx);
  setMessage(title+' '+why);$('resultTitle').textContent=title;$('resultText').textContent=why;$('result').hidden=false;update()
 }
 function resolveShot(){
@@ -350,14 +353,29 @@ function drawAim(b){
  g.restore();
  drawCue(b)
 }
+function cueRoom(b,a=angle){
+ const dx=-Math.cos(a),dy=-Math.sin(a);
+ const tx=dx>0?(W+M-b.x)/dx:dx<0?(-M-b.x)/dx:Infinity;
+ const ty=dy>0?(H+M-b.y)/dy:dy<0?(-M-b.y)/dy:Infinity;
+ return Math.max(R+7,Math.min(tx,ty));
+}
+function cueGap(b,a=angle,p=power){return Math.max(R+3,Math.min(R+9+p*.32,cueRoom(b,a)-25))}
 function drawCue(b,hit=false){
- const g=ctx;g.save();g.translate(b.x,b.y);g.rotate(angle);const gap=hit?R-1:R+9+power*.17;const x=-gap;
+ const g=ctx;g.save();g.translate(b.x,b.y);g.rotate(angle);const gap=hit?R-1:cueGap(b);const x=-gap;
  // Tapered maple shaft, dark butt and a blue chalk tip.
  g.fillStyle='#0005';g.beginPath();g.moveTo(x,4);g.lineTo(x-230,11);g.lineTo(x-230,-2);g.lineTo(x,0);g.closePath();g.fill();
  const grad=linear(g,0,-5,0,5,[[0,'#51321e'],[.25,'#d7ab75'],[.47,'#ffdda4'],[.75,'#a46c3d'],[1,'#462411']]);
  g.beginPath();g.moveTo(x,-1.8);g.lineTo(x-115,-3.2);g.lineTo(x-235,-5);g.lineTo(x-235,5);g.lineTo(x-115,3.2);g.lineTo(x,1.8);g.closePath();g.fillStyle=grad;g.fill();
  g.fillStyle=linear(g,0,-4,0,5,[[0,'#151417'],[.5,'#694831'],[1,'#1b100c']]);g.fillRect(x-229,-4.4,72,8.8);
  g.fillStyle='#d5c4a3';g.fillRect(x-161,-4.2,3,8.4);g.fillRect(x-112,-3,2,6);g.fillRect(x-1,-2.1,5,4.2);g.fillStyle='#5597a5';g.fillRect(x+4,-2.15,2.8,4.3);
+ if(!hit&&canAim()&&!placing){
+  const grip=Math.min(cueRoom(b)-9,gap+(cueDrag?cueDrag.onShaft:50));
+  // A discreet, touch-friendly grip marker on the actual cue shaft.
+  g.save();g.strokeStyle=cueDrag?'#fff5c7':cueHover?'#ffdf8d':'#f4d89b9c';g.lineWidth=cueDrag?2.2:1.4;
+  if(cueDrag||cueHover){g.shadowColor='#ffd17b';g.shadowBlur=8}
+  g.beginPath();g.arc(-grip,0,9.5,0,Math.PI*2);g.stroke();
+  g.restore();
+ }
  g.restore()
 }
 function draw(){
@@ -382,19 +400,71 @@ function frame(t){
 }
 function point(e){const r=c.getBoundingClientRect();if(wide){const sx=(e.clientX-r.left)*CH/r.width,sy=(e.clientY-r.top)*CW/r.height;return {x:sy-M,y:CH-sx-M}}return {x:(e.clientX-r.left)*CW/r.width-M,y:(e.clientY-r.top)*CH/r.height-M}}
 function applyView(){c.width=(wide?CH:CW)*2;c.height=(wide?CW:CH)*2;$('game').classList.toggle('wide',wide);$('view').textContent=wide?'Upright view':'Wide view';draw()}
-$('view').onclick=()=>{wide=!wide;storage.set('classic-pool-view',wide);applyView()};
+$('view').onclick=()=>{finishAim();wide=!wide;storage.set('classic-pool-view',wide);applyView()};
 function aim(p){const b=cue();if(!b||dist(p,b)<2)return;angle=Math.atan2(p.y-b.y,p.x-b.x)}
-c.addEventListener('pointerdown',e=>{if(!canAim())return;unlock();const p=point(e);if(placing){if(place(p.x,p.y)){setMessage(name(turn)+' to shoot.');update();save()}else setMessage('Choose a clear spot away from balls, cushions and pockets.');return}aimDragging=true;try{c.setPointerCapture(e.pointerId)}catch(e){}aim(p)});
-c.addEventListener('pointermove',e=>{if(aimDragging&&canAim()&&!placing)aim(point(e))});
-function finishAim(){if(aimDragging){aimDragging=false;save()}}c.addEventListener('pointerup',finishAim);c.addEventListener('pointercancel',finishAim);
+function cueHit(p,pointerType='mouse'){
+ const b=cue();if(!b||b.out)return false;
+ const r=c.getBoundingClientRect(),scale=Math.max(c.width/(2*r.width),c.height/(2*r.height));
+ const tolerance=clamp(scale*(pointerType==='touch'?18:9),7,34);
+ const dx=p.x-b.x,dy=p.y-b.y,back=-(dx*Math.cos(angle)+dy*Math.sin(angle));
+ const side=Math.abs(dx*Math.sin(angle)-dy*Math.cos(angle));
+ const gap=cueGap(b),room=cueRoom(b);
+ return back>=Math.max(R+2,gap-10)&&back<=Math.min(room,gap+235)+tolerance&&side<=tolerance;
+}
+function setCueCursor(hover){
+ cueHover=hover;c.classList.toggle('cue-hover',hover&&!cueDrag);c.classList.toggle('cue-dragging',!!cueDrag);
+}
+function beginAim(e){
+ if(!canAim()||dragPointer!==null||e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0))return;
+ unlock();const p=point(e);
+ if(placing){
+  if(place(p.x,p.y)){setMessage(name(turn)+' to shoot.');update();save()}
+  else setMessage('Choose a clear spot away from balls, cushions and pockets.');
+  return;
+ }
+ e.preventDefault();
+ const b=cue();aimDragging=true;dragPointer=e.pointerId;
+ if(cueHit(p,e.pointerType)){
+  const dx=p.x-b.x,dy=p.y-b.y,back=-(dx*Math.cos(angle)+dy*Math.sin(angle));
+  cueDrag={angleOffset:angle-Math.atan2(-dy,-dx),startDistance:Math.hypot(dx,dy),startPower:power,onShaft:clamp(back-cueGap(b),7,226)};
+ }else{cueDrag=null;aim(p)}
+ setCueCursor(!!cueDrag);
+ try{c.setPointerCapture(e.pointerId)}catch(err){}
+ update();
+}
+function moveAim(e){
+ if(!aimDragging){if(e.pointerType!=='touch')setCueCursor(canAim()&&!placing&&cueHit(point(e),e.pointerType));return}
+ if(e.pointerId!==dragPointer||!canAim()||placing)return;
+ e.preventDefault();const p=point(e),b=cue();
+ if(!cueDrag){aim(p);return}
+ const dx=p.x-b.x,dy=p.y-b.y,d=Math.hypot(dx,dy);
+ if(d<R+4)return;
+ // The stick's nose always points at the white ball; holding the shaft changes
+ // its position around that pivot instead of pointing the shot at the finger.
+ angle=Math.atan2(-dy,-dx)+cueDrag.angleOffset;
+ const radial=d-cueDrag.startDistance;
+ const pull=Math.sign(radial)*Math.max(0,Math.abs(radial)-5);
+ power=Math.round(clamp(cueDrag.startPower+pull*1.25,8,100));
+ $('power').value=power;$('powerRead').textContent=power+'%';
+}
+function finishAim(e){
+ if(!aimDragging||(e&&e.pointerId!==dragPointer))return;
+ const id=dragPointer;
+ aimDragging=false;dragPointer=null;cueDrag=null;setCueCursor(false);
+ try{if(id!==null&&c.hasPointerCapture(id))c.releasePointerCapture(id)}catch(err){}
+ update();save();
+}
+c.addEventListener('pointerdown',beginAim);c.addEventListener('pointermove',moveAim);
+c.addEventListener('pointerup',finishAim);c.addEventListener('pointercancel',finishAim);c.addEventListener('lostpointercapture',finishAim);
+c.addEventListener('pointerleave',()=>{if(!aimDragging)setCueCursor(false)});
 $('power').addEventListener('input',()=>{power=+$('power').value;$('powerRead').textContent=power+'%';save()});
 function adjust(d){if(canAim()&&!placing){angle+=d;save()}}
 $('left').onclick=()=>adjust(-.009);$('right').onclick=()=>adjust(.009);
 $('shoot').onclick=()=>{if(canAim()&&!placing){unlock();strike()}};
 c.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();adjust(e.key==='ArrowLeft'?-.009:.009)}else if(e.code==='Space'&&canAim()&&!placing){e.preventDefault();unlock();strike()}});
-$('sound').onclick=()=>{soundOn=!soundOn;storage.set('classic-pool-sound',soundOn);if(soundOn)unlock();update()};
+$('sound').onclick=()=>{soundOn=!soundOn;storage.set('classic-pool-sound',soundOn);if(soundOn)unlock();else window.PoolCheering?.stop();update()};
 $('mode').onchange=()=>{$('levelLabel').hidden=$('mode').value!=='cpu'};
-function showSetup(){paused=true;cpuAt=0;$('setup').hidden=false;$('result').hidden=true;$('mode').value=mode;$('level').value=level;$('levelLabel').hidden=mode!=='cpu';$('continue').hidden=finished||!balls.length;$('record').textContent='Your computer-match wins: '+wins;update()}
+function showSetup(){window.PoolCheering?.stop();finishAim();paused=true;cpuAt=0;$('setup').hidden=false;$('result').hidden=true;$('mode').value=mode;$('level').value=level;$('levelLabel').hidden=mode!=='cpu';$('continue').hidden=finished||!balls.length;$('record').textContent='Your computer-match wins: '+wins;update()}
 $('new').onclick=showSetup;$('start').onclick=()=>{unlock();start($('mode').value,$('level').value)};
 $('continue').onclick=()=>{paused=false;$('setup').hidden=true;if(phase==='cpu-aim')phase='idle';update();scheduleCPU()};
 $('rematch').onclick=()=>start(mode,level);$('change').onclick=showSetup;
